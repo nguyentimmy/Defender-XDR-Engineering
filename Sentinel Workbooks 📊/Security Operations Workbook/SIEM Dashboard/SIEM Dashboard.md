@@ -8,6 +8,7 @@ The SIEM Dashboard tab of the Security Operations Workbook covers the health of 
 | 📈 Daily Ingestion by Table | Column chart (stacked) | GB per day for the top 10 tables, with the rest grouped as Other |
 | 🔝 Top Tables | Grid | GB, share of total, change from the previous period and estimated cost per table |
 | 💰 Monthly Cost | Grid | Billable GB and estimated cost per month for the last 12 months, with month-over-month change |
+| 💾 Retention Cost | Grid | Retention cost per table today vs. 90 days analytics + data lake, with monthly savings |
 | 🚨 Ingestion Anomalies | Grid | Tables with an unusual spike or drop in the last 3 days |
 | 🖥️ Top Noisy Sources | Grid | The hosts, firewalls and devices sending the most billable data |
 | ⏱️ Last Seen per Table | Grid | Minutes since each key table last received data, against a per-table threshold |
@@ -112,6 +113,48 @@ Usage
 | sort by Month desc
 | project Month = format_datetime(Month, "yyyy-MM"), GB = round(GB, 1), Cost, Change, Note
 ```
+
+## 💾 Retention Cost
+Grid. Monthly retention cost per table once each table has filled its full retention, compared with keeping 90 days in analytics and the rest in the data lake. Retention settings aren't in any log, so fill `Settings` from the CLI command below; tables not listed use the workspace defaults.
+
+```bash
+az monitor log-analytics workspace table list -g <resource-group> --workspace-name <workspace> \
+  --query "[?totalRetentionInDays!=null].{t:name, a:retentionInDays, r:totalRetentionInDays}" -o tsv \
+  | awk '{printf "    \"%s\", %s, %s,\n", $1, $2, $3}'
+```
+
+```kql
+let PricePerGB          = 5.2;    // analytics ingestion, $/GB
+let AnalyticsRetention  = 0.10;   // analytics retention beyond 90 days, $/GB/month
+let LakeStorage         = 0.026;  // data lake storage, $/GB/month (billed after 6:1 compression)
+let FreeDays            = 90;
+let DefaultAnalytics    = 550;    // workspace default analytics retention, days
+let DefaultTotal        = 550;    // workspace default total retention, days
+let Settings = datatable(Table:string, AnalyticsDays:int, TotalDays:int) [
+    // paste the CLI output here, e.g. "AWSCloudTrail", 550, 550,
+];
+Usage
+| where TimeGenerated > ago(30d)
+| summarize MonthlyGB = sum(Quantity) / 1024.0, Billable = max(toint(IsBillable)) by Table = DataType
+| join kind=leftouter Settings on Table
+| extend AnalyticsDays = coalesce(AnalyticsDays, DefaultAnalytics), TotalDays = coalesce(TotalDays, DefaultTotal)
+| extend LakeDays = max_of(TotalDays - AnalyticsDays, 0)
+| extend AnalyticsRetCost = MonthlyGB * (max_of(AnalyticsDays - FreeDays, 0) / 30.4) * AnalyticsRetention,
+         LakeRetCost      = (MonthlyGB / 6.0) * (LakeDays / 30.4) * LakeStorage,
+         IngestCost       = iff(Billable == 1, MonthlyGB * PricePerGB, 0.0)
+| extend CurrentRetCost   = AnalyticsRetCost + LakeRetCost
+| extend SuggestedRetCost = iff(AnalyticsDays > FreeDays,
+                                (MonthlyGB / 6.0) * (max_of(TotalDays - FreeDays, 0) / 30.4) * LakeStorage,
+                                CurrentRetCost)
+| extend MonthlySavings = CurrentRetCost - SuggestedRetCost
+| where MonthlyGB > 0
+| project Table, MonthlyGB = round(MonthlyGB, 1), AnalyticsDays, LakeDays, TotalDays,
+          IngestCost = round(IngestCost, 0), CurrentRetCost = round(CurrentRetCost, 0),
+          SuggestedRetCost = round(SuggestedRetCost, 0), MonthlySavings = round(MonthlySavings, 0)
+| sort by CurrentRetCost desc
+```
+
+**SuggestedRetCost** keeps the same total retention but moves everything past 90 days to the data lake. Free tables still show retention cost: ingestion is free, retention past 90 days isn't. If retention was raised recently, today's bill is still climbing toward **CurrentRetCost**.
 
 ## 🚨 Ingestion Anomalies
 Grid. Daily volume per table over 30 days, flagged where the last 3 days fall outside the expected range. A drop is often a broken connector; a spike is often a misconfigured source or noisy new logging.

@@ -2587,6 +2587,24 @@
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
+              "query": "let PricePerGB          = 5.2;    // analytics ingestion, $/GB\nlet AnalyticsRetention  = 0.10;   // analytics retention beyond 90 days, $/GB/month\nlet LakeStorage         = 0.026;  // data lake storage, $/GB/month (billed after 6:1 compression)\nlet FreeDays            = 90;\nlet DefaultAnalytics    = 550;    // workspace default analytics retention, days\nlet DefaultTotal        = 550;    // workspace default total retention, days\nlet Settings = datatable(Table:string, AnalyticsDays:int, TotalDays:int) [\n    // paste the CLI output here, e.g. \"AWSCloudTrail\", 550, 550,\n];\nUsage\n| where TimeGenerated > ago(30d)\n| summarize MonthlyGB = sum(Quantity) / 1024.0, Billable = max(toint(IsBillable)) by Table = DataType\n| join kind=leftouter Settings on Table\n| extend AnalyticsDays = coalesce(AnalyticsDays, DefaultAnalytics), TotalDays = coalesce(TotalDays, DefaultTotal)\n| extend LakeDays = max_of(TotalDays - AnalyticsDays, 0)\n| extend AnalyticsRetCost = MonthlyGB * (max_of(AnalyticsDays - FreeDays, 0) / 30.4) * AnalyticsRetention,\n         LakeRetCost      = (MonthlyGB / 6.0) * (LakeDays / 30.4) * LakeStorage,\n         IngestCost       = iff(Billable == 1, MonthlyGB * PricePerGB, 0.0)\n| extend CurrentRetCost   = AnalyticsRetCost + LakeRetCost\n| extend SuggestedRetCost = iff(AnalyticsDays > FreeDays,\n                                (MonthlyGB / 6.0) * (max_of(TotalDays - FreeDays, 0) / 30.4) * LakeStorage,\n                                CurrentRetCost)\n| extend MonthlySavings = CurrentRetCost - SuggestedRetCost\n| where MonthlyGB > 0\n| project Table, MonthlyGB = round(MonthlyGB, 1), AnalyticsDays, LakeDays, TotalDays,\n          IngestCost = round(IngestCost, 0), CurrentRetCost = round(CurrentRetCost, 0),\n          SuggestedRetCost = round(SuggestedRetCost, 0), MonthlySavings = round(MonthlySavings, 0)\n| sort by CurrentRetCost desc",
+              "size": 0,
+              "title": "💾 Retention Cost",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "visualization": "table",
+              "gridSettings": {
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "siem-siem-05"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
               "query": "Usage\n| where TimeGenerated > ago(30d)\n| where IsBillable == true\n| make-series MB = sum(Quantity) default = 0 on TimeGenerated from startofday(ago(30d)) to startofday(now()) step 1d by DataType\n| extend (Flags, Score, Baseline) = series_decompose_anomalies(MB, 2.5, -1, \"linefit\")\n| mv-expand TimeGenerated to typeof(datetime), MB to typeof(double), Flags to typeof(int), Baseline to typeof(double)\n| where TimeGenerated >= startofday(ago(3d)) and Flags != 0\n| project Day = TimeGenerated,\n          Table = DataType,\n          Direction = iff(Flags > 0, \"📈 Spike\", \"📉 Drop\"),\n          GB = round(MB / 1024.0, 3),\n          ExpectedGB = round(Baseline / 1024.0, 3)\n| sort by Day desc, Table asc",
               "size": 0,
               "title": "🚨 Ingestion Anomalies",
@@ -2599,7 +2617,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-05"
+            "name": "siem-siem-06"
           },
           {
             "type": 3,
@@ -2617,7 +2635,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-06"
+            "name": "siem-siem-07"
           },
           {
             "type": 3,
@@ -2635,7 +2653,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-07"
+            "name": "siem-siem-08"
           },
           {
             "type": 3,
@@ -2653,7 +2671,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-08"
+            "name": "siem-siem-09"
           },
           {
             "type": 3,
@@ -2671,7 +2689,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-09"
+            "name": "siem-siem-10"
           },
           {
             "type": 3,
@@ -2689,7 +2707,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-10"
+            "name": "siem-siem-11"
           },
           {
             "type": 3,
@@ -2707,7 +2725,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-11"
+            "name": "siem-siem-12"
           },
           {
             "type": 3,
@@ -2725,7 +2743,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-12"
+            "name": "siem-siem-13"
           }
         ]
       },
