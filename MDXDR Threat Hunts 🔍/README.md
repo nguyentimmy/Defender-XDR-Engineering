@@ -1,6 +1,8 @@
 # 🔎 MDXDR Threat Hunts
 
-Threat hunting queries for Microsoft Defender XDR, split into two categories by **what causes them to exist**.
+Threat hunting queries for Microsoft Defender XDR and Microsoft Sentinel, split into two categories by **what causes them to exist**, plus a set of cloud hunts.
+
+> ⚠️ **Disclaimer:** These hunts don't replace alert triage. Alerts and incidents should still be investigated for deeper analysis.
 
 ---
 
@@ -55,6 +57,23 @@ The relevance filter is the whole point. TI hunts have real cost — engineering
 **What they cost:** they only find what the report described. An actor who rotates infrastructure — which is most of them — walks past a pure IOC hunt. And the hunt goes stale the moment the campaign moves on.
 
 > 💡 Run relevant hunts at a **long lookback first** (30–120 days depending on the campaign window), then drop to a short cadence for ongoing monitoring. The retro-hunt is where most of the value is — you're asking whether you were already hit before the intel existed.
+
+---
+
+## ☁️ Cloud Hunts
+
+**Behavioral hunts for AWS and Azure control-plane activity**, kept apart from Daily Hunts because they run on different data (CloudTrail, Key Vault, Graph, storage and App Service logs) and need cloud connectors turned on.
+
+| Hunt | Looks for |
+| --- | --- |
+| 🧪 AWS DryRun Permission Testing | Bursts of DryRun or denied calls testing what a key can do, flagged when resources are created afterwards |
+| 🪝 AWS Cognito Sign-Up Abuse | Scripted Cognito sign-ups and the denied discovery sweep a Cognito identity runs next |
+| 🗝️ Azure Bulk Key Vault Secret Reads | One identity reading 20+ secrets across 3+ vaults in 15 minutes |
+| 🎟️ Azure App Token Sprawl | An app suddenly requesting tokens for 3+ resources in minutes, compared with its own history |
+| 📡 Azure Scripted Graph Bursts | Apps hammering Microsoft Graph with raw HTTP clients, or getting many 401s and 403s |
+| 🧰 Azure Capability Checks and Kudu Sign-Ins | Write-and-delete blob tests, deployment validation sweeps, and Kudu or FTP sign-ins from new addresses |
+
+The high-fidelity half of the same behaviors (stolen AWS keys used at machine speed, instance roles used outside AWS, permission testing followed by a foothold, CloudWatch log searches for secrets) runs as alerts in **MDXDR Detection Rules 🛡️ / Cloud Attacks**.
 
 ---
 

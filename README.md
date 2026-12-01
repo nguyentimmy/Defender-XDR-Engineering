@@ -24,6 +24,7 @@ Everything is built and tested in an Azure homelab (Windows and Linux endpoints 
 - **📤 Data Exfiltration:** sensitive file downloads, mass OneDrive/SharePoint access
 - **🪤 Living-Off-the-Land:** PowerShell abuse, LOLBin misuse, obfuscated commands
 - **🤖 AI & Autonomous Attacks:** LLM API misuse, offensive AI tooling, machine-speed discovery, scanning and sign-in spraying
+- **☁️ Cloud Attacks:** stolen AWS keys used at machine speed, permission testing, Key Vault and Graph abuse, Azure capability checks
 - **➕ More**
 
 ---
