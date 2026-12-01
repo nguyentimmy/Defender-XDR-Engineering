@@ -52,7 +52,7 @@ union isfuzzy=true
     (IdentityDirectoryEvents
         | where TimeGenerated > ago(1h)
         | where ActionType == "Directory Services replication"
-        | extend SourceDevice = tostring(coalesce(DeviceName, AdditionalFields.SourceComputerDnsName, AdditionalFields["FROM.DEVICE"]))
+        | extend SourceDevice = coalesce(DeviceName, tostring(AdditionalFields["FROM.DEVICE"]), tostring(AdditionalFields.SourceComputerDnsName))
         | where tostring(split(SourceDevice, ".")[0]) !in~ (DomainControllers) and SourceDevice !in~ (DomainControllers)
         | where AccountName !in~ (SyncAccounts) and AccountName !startswith "MSOL_"
         | summarize FirstSeen = min(TimeGenerated), Events = count(), Targets = make_set(DestinationDeviceName, 5)
