@@ -2569,6 +2569,24 @@
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
+              "query": "let PricePerGB = 5.2;   // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)\nUsage\n| where TimeGenerated > startofmonth(ago(365d))\n| where IsBillable == true\n| summarize GB = sum(Quantity) / 1024.0 by Month = startofmonth(TimeGenerated)\n| sort by Month asc\n| extend PrevGB = prev(GB)\n| extend Cost = round(GB * PricePerGB, 2),\n         Change = iff(isnull(PrevGB) or PrevGB == 0, \"\",\n                      strcat(iff(GB >= PrevGB, \"📈 +\", \"📉 \"), round(100.0 * (GB - PrevGB) / PrevGB, 0), \"%\")),\n         Note = iff(Month == startofmonth(now()), \"⏳ Month to date\", \"\")\n| sort by Month desc\n| project Month = format_datetime(Month, \"yyyy-MM\"), GB = round(GB, 1), Cost, Change, Note",
+              "size": 0,
+              "title": "💰 Monthly Cost",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "visualization": "table",
+              "gridSettings": {
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "siem-siem-04"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
               "query": "Usage\n| where TimeGenerated > ago(30d)\n| where IsBillable == true\n| make-series MB = sum(Quantity) default = 0 on TimeGenerated from startofday(ago(30d)) to startofday(now()) step 1d by DataType\n| extend (Flags, Score, Baseline) = series_decompose_anomalies(MB, 2.5, -1, \"linefit\")\n| mv-expand TimeGenerated to typeof(datetime), MB to typeof(double), Flags to typeof(int), Baseline to typeof(double)\n| where TimeGenerated >= startofday(ago(3d)) and Flags != 0\n| project Day = TimeGenerated,\n          Table = DataType,\n          Direction = iff(Flags > 0, \"📈 Spike\", \"📉 Drop\"),\n          GB = round(MB / 1024.0, 3),\n          ExpectedGB = round(Baseline / 1024.0, 3)\n| sort by Day desc, Table asc",
               "size": 0,
               "title": "🚨 Ingestion Anomalies",
@@ -2581,7 +2599,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-04"
+            "name": "siem-siem-05"
           },
           {
             "type": 3,
@@ -2599,7 +2617,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-05"
+            "name": "siem-siem-06"
           },
           {
             "type": 3,
@@ -2617,7 +2635,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-06"
+            "name": "siem-siem-07"
           },
           {
             "type": 3,
@@ -2635,7 +2653,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-07"
+            "name": "siem-siem-08"
           },
           {
             "type": 3,
@@ -2653,7 +2671,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-08"
+            "name": "siem-siem-09"
           },
           {
             "type": 3,
@@ -2671,7 +2689,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-09"
+            "name": "siem-siem-10"
           },
           {
             "type": 3,
@@ -2689,7 +2707,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-10"
+            "name": "siem-siem-11"
           },
           {
             "type": 3,
@@ -2707,7 +2725,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-11"
+            "name": "siem-siem-12"
           }
         ]
       },
