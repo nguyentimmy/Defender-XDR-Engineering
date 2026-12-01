@@ -1,6 +1,6 @@
 # 🔎 CloudWatch Log Secret Search
 
-**Rule 4 of 4** in the Cloud Attacks set ([all rules](README.md)) · **Severity:** High / Medium
+**Rule 4 of 4** in the Cloud Detection set ([all rules](README.md)) · **Severity:** High / Medium
 
 > **Catches:** `FilterLogEvents` searching log groups for access keys, passwords or presigned URLs, or sweeping many log groups at the maximum limit
 

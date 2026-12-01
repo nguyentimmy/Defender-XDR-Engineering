@@ -1,6 +1,6 @@
 # 🔑 LLM API Key Harvesting
 
-**Rule 8 of 17** in the AI Autonomous Attacks set ([all rules](README.md)) · **Platform:** Defender · **Severity:** High
+**Rule 8 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** High
 
 > **Catches:** Searches for LLM API keys, `.env` sweeps, or AI credential files read or copied
 

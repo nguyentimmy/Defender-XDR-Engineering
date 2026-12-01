@@ -1,6 +1,6 @@
 # 🤖 LLM-Driven Offensive Agent
 
-**Rule 1 of 17** in the AI Autonomous Attacks set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High / Medium
+**Rule 1 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High / Medium
 
 > **Catches:** A host making unsanctioned LLM API calls and running offensive tools
 

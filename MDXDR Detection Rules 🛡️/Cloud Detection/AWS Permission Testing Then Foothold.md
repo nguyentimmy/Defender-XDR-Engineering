@@ -1,6 +1,6 @@
 # 🧪 AWS Permission Testing Then Foothold
 
-**Rule 3 of 4** in the Cloud Attacks set ([all rules](README.md)) · **Severity:** High
+**Rule 3 of 4** in the Cloud Detection set ([all rules](README.md)) · **Severity:** High
 
 > **Catches:** A burst of DryRun or denied calls, then key pairs, Elastic IPs, instances or security groups created by the same identity
 

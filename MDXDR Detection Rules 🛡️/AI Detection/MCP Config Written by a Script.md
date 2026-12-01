@@ -1,6 +1,6 @@
 # 🔌 MCP Config Written by a Script
 
-**Rule 7 of 17** in the AI Autonomous Attacks set ([all rules](README.md)) · **Platform:** Defender · **Severity:** Medium
+**Rule 7 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** Medium
 
 > **Catches:** An AI app's MCP config changed by a shell or script
 

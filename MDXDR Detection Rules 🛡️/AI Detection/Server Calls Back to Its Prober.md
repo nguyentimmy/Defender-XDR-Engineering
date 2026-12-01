@@ -1,6 +1,6 @@
 # 🔁 Server Calls Back to Its Prober
 
-**Rule 14 of 17** in the AI Autonomous Attacks set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High
+**Rule 14 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High
 
 > **Catches:** A server connecting out to the IP that was probing your web apps
 

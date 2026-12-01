@@ -1,6 +1,6 @@
 # 🎫 Kerberos Enumeration or Logon Fan-Out
 
-**Rule 15 of 17** in the AI Autonomous Attacks set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High / Medium
+**Rule 15 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High / Medium
 
 > **Catches:** kerbrute enumeration or spraying, and network logons to many hosts from one IP
 
