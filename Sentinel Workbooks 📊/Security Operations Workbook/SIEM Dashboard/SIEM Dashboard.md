@@ -8,7 +8,7 @@ The SIEM Dashboard tab of the Security Operations Workbook covers the health of 
 | 📈 Daily Ingestion by Table | Column chart (stacked) | GB per day for the top 10 tables, with the rest grouped as Other |
 | 🔝 Top Tables | Grid | GB, share of total, change from the previous period and estimated cost per table |
 | 💰 Monthly Cost | Grid | Billable GB, ingestion, retention and total cost per month for the last 12 months, with month-over-month change |
-| 💾 Retention Cost | Grid | Retention cost per table today vs. 90 days analytics + data lake, with monthly savings |
+| 💵 Overall Cost | Grid | Ingestion, retention and total cost per table, share of the bill, and data lake savings |
 | 🚨 Ingestion Anomalies | Grid | Tables with an unusual spike or drop in the last 3 days |
 | 🖥️ Top Noisy Sources | Grid | The hosts, firewalls and devices sending the most billable data |
 | ⏱️ Last Seen per Table | Grid | Minutes since each key table last received data, against a per-table threshold |
@@ -60,7 +60,7 @@ print Rows = pack_array(
 | project Metric = tostring(Row.Metric), Value = tostring(Row.Value)
 ```
 
-**💾 Retention Cost** is the steady-state monthly cost once the workspace has filled its full retention, with retention auto-detected from the age of the oldest `Usage` record. **🏞️ Retention with Data Lake** keeps the same total retention but with only 90 days in analytics. For per-table numbers with your real settings, see **💾 Retention Cost** below.
+**💾 Retention Cost** is the steady-state monthly cost once the workspace has filled its full retention, with retention auto-detected from the age of the oldest `Usage` record. **🏞️ Retention with Data Lake** keeps the same total retention but with only 90 days in analytics. For per-table numbers, see **💵 Overall Cost** below.
 
 ## 📈 Daily Ingestion by Table
 Column chart, stacked. Billable data only.
@@ -151,8 +151,10 @@ Monthly
 
 **RetentionCost** is estimated from the monthly volumes in `Usage`: data older than 3 months is billed as analytics retention until `AnalyticsDays`, then as data lake storage until `TotalDays`. It only counts data still in `Usage`, so the oldest months may show less retention than you actually paid. Retention is auto-detected from the oldest `Usage` record; set `TotalDays` higher only if you also keep data in the data lake.
 
-## 💾 Retention Cost
-Grid. Monthly retention cost per table once each table has filled its full retention, compared with keeping 90 days in analytics and the rest in the data lake. Retention settings aren't in any log, so fill `Settings` from the CLI command below; tables not listed use the workspace retention, auto-detected from the oldest `Usage` record.
+## 💵 Overall Cost
+Grid. Monthly ingestion, retention and total cost per table, with each table's share of the bill and what moving data older than 90 days to the data lake would save. The first row is the total across all tables.
+
+Retention is auto-detected from the age of the oldest `Usage` record, so the query works in any workspace without edits. Retention settings themselves aren't in any log: for per-table overrides or data lake retention, paste the output of this CLI command into `Settings`.
 
 ```bash
 az monitor log-analytics workspace table list -g <resource-group> --workspace-name <workspace> \
@@ -161,37 +163,61 @@ az monitor log-analytics workspace table list -g <resource-group> --workspace-na
 ```
 
 ```kql
-let PricePerGB          = 5.2;    // analytics ingestion, $/GB
+let PricePerGB          = 5.2;    // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
 let AnalyticsRetention  = 0.10;   // analytics retention beyond 90 days, $/GB/month
 let LakeStorage         = 0.026;  // data lake storage, $/GB/month (billed after 6:1 compression)
 let FreeDays            = 90;
-let DefaultAnalytics    = max_of(toint(toscalar(Usage | summarize datetime_diff("day", now(), min(TimeGenerated)))), 90);  // auto-detected
-let DefaultTotal        = DefaultAnalytics;  // raise only if you keep data in the data lake
+let DefaultAnalytics    = max_of(toint(toscalar(Usage | summarize datetime_diff("day", now(), min(TimeGenerated)))), FreeDays);  // auto-detected
+let DefaultTotal        = DefaultAnalytics;
 let Settings = datatable(Table:string, AnalyticsDays:int, TotalDays:int) [
-    // paste the CLI output here, e.g. "AWSCloudTrail", 90, 365,
+    // optional per-table overrides from the CLI command, e.g. "AWSCloudTrail", 90, 365,
 ];
-Usage
-| where TimeGenerated > ago(30d)
-| summarize MonthlyGB = sum(Quantity) / 1024.0, Billable = max(toint(IsBillable)) by Table = DataType
-| join kind=leftouter Settings on Table
-| extend AnalyticsDays = coalesce(AnalyticsDays, DefaultAnalytics), TotalDays = coalesce(TotalDays, DefaultTotal)
-| extend LakeDays = max_of(TotalDays - AnalyticsDays, 0)
-| extend AnalyticsRetCost = MonthlyGB * (max_of(AnalyticsDays - FreeDays, 0) / 30.4) * AnalyticsRetention,
-         LakeRetCost      = (MonthlyGB / 6.0) * (LakeDays / 30.4) * LakeStorage,
-         IngestCost       = iff(Billable == 1, MonthlyGB * PricePerGB, 0.0)
-| extend CurrentRetCost   = AnalyticsRetCost + LakeRetCost
-| extend SuggestedRetCost = iff(AnalyticsDays > FreeDays,
-                                (MonthlyGB / 6.0) * (max_of(TotalDays - FreeDays, 0) / 30.4) * LakeStorage,
-                                CurrentRetCost)
-| extend MonthlySavings = CurrentRetCost - SuggestedRetCost
-| where MonthlyGB > 0
-| project Table, MonthlyGB = round(MonthlyGB, 1), AnalyticsDays, LakeDays, TotalDays,
-          IngestCost = round(IngestCost, 0), CurrentRetCost = round(CurrentRetCost, 0),
-          SuggestedRetCost = round(SuggestedRetCost, 0), MonthlySavings = round(MonthlySavings, 0)
-| sort by CurrentRetCost desc
+let PerTable = Usage
+    | where TimeGenerated > ago(30d)
+    | summarize MonthlyGB = sum(Quantity) / 1024.0, Billable = max(toint(IsBillable)),
+                Solutions = make_set(Solution, 3) by Table = DataType
+    | where MonthlyGB > 0
+    | join kind=leftouter Settings on Table
+    | extend AnalyticsDays = coalesce(AnalyticsDays, DefaultAnalytics), TotalDays = coalesce(TotalDays, DefaultTotal)
+    | extend LakeDays = max_of(TotalDays - AnalyticsDays, 0)
+    | extend IngestCost    = iff(Billable == 1, MonthlyGB * PricePerGB, 0.0),
+             RetentionCost = MonthlyGB * (max_of(AnalyticsDays - FreeDays, 0) / 30.4) * AnalyticsRetention
+                           + (MonthlyGB / 6.0) * (LakeDays / 30.4) * LakeStorage
+    | extend TotalCost = IngestCost + RetentionCost
+    | extend SuggestedRetCost = iff(AnalyticsDays > FreeDays,
+                                    (MonthlyGB / 6.0) * (max_of(TotalDays - FreeDays, 0) / 30.4) * LakeStorage,
+                                    RetentionCost)
+    | extend MonthlySavings = RetentionCost - SuggestedRetCost;
+let GrandTotal = toscalar(PerTable | summarize sum(TotalCost));
+union
+    (PerTable
+        | extend Plan = iff(Billable == 1, "💳 Billable", "🆓 Free ingestion"),
+                 Tip = case(MonthlySavings >= 50, "💡 Move data older than 90 days to the data lake",
+                            Billable == 0 and RetentionCost > 0, "🆓 Free to ingest, paid to retain",
+                            ""),
+                 SortKey = 1),
+    (PerTable
+        | summarize MonthlyGB = sum(MonthlyGB), IngestCost = sum(IngestCost), RetentionCost = sum(RetentionCost),
+                    TotalCost = sum(TotalCost), SuggestedRetCost = sum(SuggestedRetCost), MonthlySavings = sum(MonthlySavings)
+        | extend Table = "📊 All tables", Plan = "", Tip = "", SortKey = 0)
+| extend PctOfTotal = round(100.0 * TotalCost / max_of(GrandTotal, 1.0), 1)
+| sort by SortKey asc, TotalCost desc
+| project Table, Plan, MonthlyGB = round(MonthlyGB, 1), DailyGB = round(MonthlyGB / 30, 2), AnalyticsDays, LakeDays,
+          IngestCost = round(IngestCost, 0), RetentionCost = round(RetentionCost, 0), TotalCost = round(TotalCost, 0),
+          PctOfTotal, SuggestedRetCost = round(SuggestedRetCost, 0), MonthlySavings = round(MonthlySavings, 0),
+          Tip, Solutions
 ```
 
-**SuggestedRetCost** keeps the same total retention but moves everything past 90 days to the data lake. Free tables still show retention cost: ingestion is free, retention past 90 days isn't. If retention was raised recently, today's bill is still climbing toward **CurrentRetCost**.
+| Column | Meaning |
+|---|---|
+| 💳 / 🆓 **Plan** | Billable ingestion, or free to ingest (some Microsoft and Defender data) |
+| **IngestCost** | Monthly ingestion cost at `PricePerGB` |
+| **RetentionCost** | Monthly retention cost once the table has filled its full retention (analytics past 90 days, plus data lake) |
+| **TotalCost** | Ingestion + retention |
+| **PctOfTotal** | The table's share of the whole bill |
+| **SuggestedRetCost** / **MonthlySavings** | Retention cost with only 90 days in analytics and the rest in the data lake, and how much that saves |
+
+Free tables still show retention cost: ingestion is free, retention past 90 days isn't. If retention was raised recently, today's bill is still climbing toward **RetentionCost**.
 
 ## 🚨 Ingestion Anomalies
 Grid. Daily volume per table over 30 days, flagged where the last 3 days fall outside the expected range. A drop is often a broken connector; a spike is often a misconfigured source or noisy new logging.
