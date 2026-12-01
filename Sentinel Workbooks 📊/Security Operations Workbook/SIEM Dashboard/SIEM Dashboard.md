@@ -33,8 +33,8 @@ Tiles. Title: `Metric`, Left: `Value`.
 let PricePerGB = 5.2;           // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
 let AnalyticsRetention = 0.10;  // analytics retention beyond 90 days, $/GB/month
 let LakeStorage = 0.026;        // data lake storage, $/GB/month (billed after 6:1 compression)
-let AnalyticsDays = 550;        // workspace analytics retention, days
-let TotalDays = 550;            // workspace total retention (analytics + data lake), days
+let AnalyticsDays = max_of(toint(toscalar(Usage | summarize datetime_diff("day", now(), min(TimeGenerated)))), 90);  // auto-detected: age of the oldest Usage record
+let TotalDays = AnalyticsDays;  // raise only if you keep data in the data lake past analytics retention
 let U = Usage | where TimeGenerated > ago(30d);
 let Today = toscalar(U | where TimeGenerated > startofday(now()) and IsBillable == true | summarize sum(Quantity) / 1024.0);
 let Avg7 = toscalar(U | where TimeGenerated > ago(7d) and IsBillable == true | summarize sum(Quantity) / 1024.0 / 7);
@@ -60,7 +60,7 @@ print Rows = pack_array(
 | project Metric = tostring(Row.Metric), Value = tostring(Row.Value)
 ```
 
-**💾 Retention Cost** is the steady-state monthly cost once the workspace has filled its full retention, using the workspace-wide `AnalyticsDays` and `TotalDays`. **🏞️ Retention with Data Lake** keeps the same total retention but with only 90 days in analytics. For per-table numbers with your real settings, see **💾 Retention Cost** below.
+**💾 Retention Cost** is the steady-state monthly cost once the workspace has filled its full retention, with retention auto-detected from the age of the oldest `Usage` record. **🏞️ Retention with Data Lake** keeps the same total retention but with only 90 days in analytics. For per-table numbers with your real settings, see **💾 Retention Cost** below.
 
 ## 📈 Daily Ingestion by Table
 Column chart, stacked. Billable data only.
@@ -116,8 +116,8 @@ Grid. Billable ingestion, ingestion cost, retention cost and total cost per cale
 let PricePerGB = 5.2;           // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
 let AnalyticsRetention = 0.10;  // analytics retention beyond 90 days, $/GB/month
 let LakeStorage = 0.026;        // data lake storage, $/GB/month (billed after 6:1 compression)
-let AnalyticsDays = 550;        // workspace analytics retention, days
-let TotalDays = 550;            // workspace total retention (analytics + data lake), days
+let AnalyticsDays = max_of(toint(toscalar(Usage | summarize datetime_diff("day", now(), min(TimeGenerated)))), 90);  // auto-detected: age of the oldest Usage record
+let TotalDays = AnalyticsDays;  // raise only if you keep data in the data lake past analytics retention
 let AnalyticsMonths = AnalyticsDays / 30.4;
 let TotalMonths = TotalDays / 30.4;
 let Monthly = Usage
@@ -149,10 +149,10 @@ Monthly
 | project Month = format_datetime(Month, "yyyy-MM"), GB = round(GB, 1), IngestionCost, RetentionCost, TotalCost, Change, Note
 ```
 
-**RetentionCost** is estimated from the monthly volumes in `Usage`: data older than 3 months is billed as analytics retention until `AnalyticsDays`, then as data lake storage until `TotalDays`. It only counts data still in `Usage`, so the oldest months may show less retention than you actually paid. Set `AnalyticsDays` and `TotalDays` to match your workspace.
+**RetentionCost** is estimated from the monthly volumes in `Usage`: data older than 3 months is billed as analytics retention until `AnalyticsDays`, then as data lake storage until `TotalDays`. It only counts data still in `Usage`, so the oldest months may show less retention than you actually paid. Retention is auto-detected from the oldest `Usage` record; set `TotalDays` higher only if you also keep data in the data lake.
 
 ## 💾 Retention Cost
-Grid. Monthly retention cost per table once each table has filled its full retention, compared with keeping 90 days in analytics and the rest in the data lake. Retention settings aren't in any log, so fill `Settings` from the CLI command below; tables not listed use the workspace defaults.
+Grid. Monthly retention cost per table once each table has filled its full retention, compared with keeping 90 days in analytics and the rest in the data lake. Retention settings aren't in any log, so fill `Settings` from the CLI command below; tables not listed use the workspace retention, auto-detected from the oldest `Usage` record.
 
 ```bash
 az monitor log-analytics workspace table list -g <resource-group> --workspace-name <workspace> \
@@ -165,10 +165,10 @@ let PricePerGB          = 5.2;    // analytics ingestion, $/GB
 let AnalyticsRetention  = 0.10;   // analytics retention beyond 90 days, $/GB/month
 let LakeStorage         = 0.026;  // data lake storage, $/GB/month (billed after 6:1 compression)
 let FreeDays            = 90;
-let DefaultAnalytics    = 550;    // workspace default analytics retention, days
-let DefaultTotal        = 550;    // workspace default total retention, days
+let DefaultAnalytics    = max_of(toint(toscalar(Usage | summarize datetime_diff("day", now(), min(TimeGenerated)))), 90);  // auto-detected
+let DefaultTotal        = DefaultAnalytics;  // raise only if you keep data in the data lake
 let Settings = datatable(Table:string, AnalyticsDays:int, TotalDays:int) [
-    // paste the CLI output here, e.g. "AWSCloudTrail", 550, 550,
+    // paste the CLI output here, e.g. "AWSCloudTrail", 90, 365,
 ];
 Usage
 | where TimeGenerated > ago(30d)
