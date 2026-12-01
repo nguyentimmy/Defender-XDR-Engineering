@@ -131,11 +131,14 @@ def query_item(tab, page, idx, p):
         "query": strip_render(p["query"]),
         "size": 0 if viz == "table" else 1,
         "title": p["title"],
-        "timeContextFromParameter": "TimeRange",
         "queryType": 0,
         "resourceType": "microsoft.operationalinsights/workspaces",
         "visualization": viz,
     }
+    # Panels with their own ago() lookbacks run as "Set in query": a TimeRange time context would
+    # clip those lookbacks to the selected range. Everything else follows the TimeRange picker.
+    if "ago(" not in p["query"]:
+        content["timeContextFromParameter"] = "TimeRange"
     if viz == "table":
         content["gridSettings"] = {"filter": True, "rowLimit": 1000}
     if viz == "tiles":
