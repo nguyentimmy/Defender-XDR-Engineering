@@ -1,6 +1,6 @@
 # ⚡ Stolen AWS Keys at Machine Speed
 
-**Rule 2 of 4** in the Cloud Attacks set ([all rules](README.md)) · **Severity:** High
+**Rule 2 of 4** in the Cloud Detection set ([all rules](README.md)) · **Severity:** High
 
 > **Catches:** Several identities checked from one address, bulk EC2 user data reads, or a decrypted parameter followed by SSM SendCommand
 

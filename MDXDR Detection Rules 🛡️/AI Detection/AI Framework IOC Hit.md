@@ -1,6 +1,6 @@
 # 🌐 AI Framework IOC Hit
 
-**Rule 16 of 17** in the AI Autonomous Attacks set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High / Medium
+**Rule 16 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High / Medium
 
 > **Catches:** IPs, domains, hashes and user agents for seven agentic attack frameworks
 

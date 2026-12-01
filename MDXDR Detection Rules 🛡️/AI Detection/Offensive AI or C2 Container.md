@@ -1,6 +1,6 @@
 # 🐳 Offensive AI or C2 Container
 
-**Rule 9 of 17** in the AI Autonomous Attacks set ([all rules](README.md)) · **Platform:** Defender · **Severity:** High
+**Rule 9 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** High
 
 > **Catches:** Docker pulling or running an offensive AI agent or C2 framework
 

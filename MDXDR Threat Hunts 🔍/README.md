@@ -73,7 +73,7 @@ The relevance filter is the whole point. TI hunts have real cost — engineering
 | 📡 Azure Scripted Graph Bursts | Apps hammering Microsoft Graph with raw HTTP clients, or getting many 401s and 403s |
 | 🧰 Azure Capability Checks and Kudu Sign-Ins | Write-and-delete blob tests, deployment validation sweeps, and Kudu or FTP sign-ins from new addresses |
 
-The high-fidelity half of the same behaviors (stolen AWS keys used at machine speed, instance roles used outside AWS, permission testing followed by a foothold, CloudWatch log searches for secrets) runs as alerts in **MDXDR Detection Rules 🛡️ / Cloud Attacks**.
+The high-fidelity half of the same behaviors (stolen AWS keys used at machine speed, instance roles used outside AWS, permission testing followed by a foothold, CloudWatch log searches for secrets) runs as alerts in **MDXDR Detection Rules 🛡️ / Cloud Detection**.
 
 ---
 
