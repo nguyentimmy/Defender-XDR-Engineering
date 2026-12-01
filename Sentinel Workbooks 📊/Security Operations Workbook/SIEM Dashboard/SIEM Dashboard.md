@@ -7,6 +7,7 @@ The SIEM Dashboard tab of the Security Operations Workbook covers the health of 
 | 📊 Ingestion Summary | Tiles | GB today, 7-day daily average, last 30 days, estimated monthly cost, free data, active tables |
 | 📈 Daily Ingestion by Table | Column chart (stacked) | GB per day for the top 10 tables, with the rest grouped as Other |
 | 🔝 Top Tables | Grid | GB, share of total, change from the previous period and estimated cost per table |
+| 💰 Monthly Cost | Grid | Billable GB and estimated cost per month for the last 12 months, with month-over-month change |
 | 🚨 Ingestion Anomalies | Grid | Tables with an unusual spike or drop in the last 3 days |
 | 🖥️ Top Noisy Sources | Grid | The hosts, firewalls and devices sending the most billable data |
 | ⏱️ Last Seen per Table | Grid | Minutes since each key table last received data, against a per-table threshold |
@@ -91,6 +92,25 @@ Cur
          EstCost = round(GB * PricePerGB, 2)
 | sort by GB desc
 | project Table = DataType, Solution, GB = round(GB, 3), PctOfTotal, PrevGB = round(PrevGB, 3), Change, EstCost
+```
+
+## 💰 Monthly Cost
+Grid. Billable ingestion and estimated cost per calendar month for the last 12 months. The current month is month to date. Months older than your workspace retention won't appear.
+
+```kql
+let PricePerGB = 5.2;   // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
+Usage
+| where TimeGenerated > startofmonth(ago(365d))
+| where IsBillable == true
+| summarize GB = sum(Quantity) / 1024.0 by Month = startofmonth(TimeGenerated)
+| sort by Month asc
+| extend PrevGB = prev(GB)
+| extend Cost = round(GB * PricePerGB, 2),
+         Change = iff(isnull(PrevGB) or PrevGB == 0, "",
+                      strcat(iff(GB >= PrevGB, "📈 +", "📉 "), round(100.0 * (GB - PrevGB) / PrevGB, 0), "%")),
+         Note = iff(Month == startofmonth(now()), "⏳ Month to date", "")
+| sort by Month desc
+| project Month = format_datetime(Month, "yyyy-MM"), GB = round(GB, 1), Cost, Change, Note
 ```
 
 ## 🚨 Ingestion Anomalies
