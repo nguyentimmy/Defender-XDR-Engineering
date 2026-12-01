@@ -7,7 +7,7 @@ The SIEM Dashboard tab of the Security Operations Workbook covers the health of 
 | 📊 Ingestion Summary | Tiles | GB today, 7-day daily average, last 30 days, estimated monthly cost, free data, active tables |
 | 📈 Daily Ingestion by Table | Column chart (stacked) | GB per day for the top 10 tables, with the rest grouped as Other |
 | 🔝 Top Tables | Grid | GB, share of total, change from the previous period and estimated cost per table |
-| 💰 Monthly Cost | Grid | Billable GB and estimated cost per month for the last 12 months, with month-over-month change |
+| 💰 Monthly Cost | Grid | Billable GB, ingestion, retention and total cost per month for the last 12 months, with month-over-month change |
 | 💾 Retention Cost | Grid | Retention cost per table today vs. 90 days analytics + data lake, with monthly savings |
 | 🚨 Ingestion Anomalies | Grid | Tables with an unusual spike or drop in the last 3 days |
 | 🖥️ Top Noisy Sources | Grid | The hosts, firewalls and devices sending the most billable data |
@@ -110,23 +110,46 @@ Cur
 ```
 
 ## 💰 Monthly Cost
-Grid. Billable ingestion and estimated cost per calendar month for the last 12 months. The current month is month to date. Months older than your workspace retention won't appear.
+Grid. Billable ingestion, ingestion cost, retention cost and total cost per calendar month for the last 12 months. The current month is month to date.
 
 ```kql
-let PricePerGB = 5.2;   // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
-Usage
-| where TimeGenerated > startofmonth(ago(365d))
-| where IsBillable == true
-| summarize GB = sum(Quantity) / 1024.0 by Month = startofmonth(TimeGenerated)
+let PricePerGB = 5.2;           // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
+let AnalyticsRetention = 0.10;  // analytics retention beyond 90 days, $/GB/month
+let LakeStorage = 0.026;        // data lake storage, $/GB/month (billed after 6:1 compression)
+let AnalyticsDays = 550;        // workspace analytics retention, days
+let TotalDays = 550;            // workspace total retention (analytics + data lake), days
+let AnalyticsMonths = AnalyticsDays / 30.4;
+let TotalMonths = TotalDays / 30.4;
+let Monthly = Usage
+    | where TimeGenerated > startofmonth(ago(730d))
+    | summarize GB = sumif(Quantity, IsBillable == true) / 1024.0, AllGB = sum(Quantity) / 1024.0
+             by Month = startofmonth(TimeGenerated);
+// Retention for a month = data still stored that month, by age: 0-3 months free, 3 months to AnalyticsDays
+// billed as analytics retention, AnalyticsDays to TotalDays billed as data lake storage
+let Retention = Monthly
+    | project Month, k = 1
+    | join kind=inner (Monthly | project SourceMonth = Month, SourceGB = AllGB, k = 1) on k
+    | extend Age = datetime_diff("month", Month, SourceMonth)
+    | where Age >= 3
+    | summarize RetentionCost = sumif(SourceGB, Age < AnalyticsMonths) * AnalyticsRetention
+                              + sumif(SourceGB / 6.0, Age >= AnalyticsMonths and Age < TotalMonths) * LakeStorage
+             by Month;
+Monthly
+| where Month > startofmonth(ago(365d))
+| join kind=leftouter Retention on Month
 | sort by Month asc
 | extend PrevGB = prev(GB)
-| extend Cost = round(GB * PricePerGB, 2),
+| extend IngestionCost = round(GB * PricePerGB, 2),
+         RetentionCost = round(coalesce(RetentionCost, 0.0), 2)
+| extend TotalCost = round(IngestionCost + RetentionCost, 2),
          Change = iff(isnull(PrevGB) or PrevGB == 0, "",
                       strcat(iff(GB >= PrevGB, "📈 +", "📉 "), round(100.0 * (GB - PrevGB) / PrevGB, 0), "%")),
          Note = iff(Month == startofmonth(now()), "⏳ Month to date", "")
 | sort by Month desc
-| project Month = format_datetime(Month, "yyyy-MM"), GB = round(GB, 1), Cost, Change, Note
+| project Month = format_datetime(Month, "yyyy-MM"), GB = round(GB, 1), IngestionCost, RetentionCost, TotalCost, Change, Note
 ```
+
+**RetentionCost** is estimated from the monthly volumes in `Usage`: data older than 3 months is billed as analytics retention until `AnalyticsDays`, then as data lake storage until `TotalDays`. It only counts data still in `Usage`, so the oldest months may show less retention than you actually paid. Set `AnalyticsDays` and `TotalDays` to match your workspace.
 
 ## 💾 Retention Cost
 Grid. Monthly retention cost per table once each table has filled its full retention, compared with keeping 90 days in analytics and the rest in the data lake. Retention settings aren't in any log, so fill `Settings` from the CLI command below; tables not listed use the workspace defaults.
