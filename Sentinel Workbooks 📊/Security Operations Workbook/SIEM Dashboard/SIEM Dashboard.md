@@ -30,23 +30,37 @@ The SIEM Dashboard tab of the Security Operations Workbook covers the health of 
 Tiles. Title: `Metric`, Left: `Value`.
 
 ```kql
-let PricePerGB = 5.2;   // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
+let PricePerGB = 5.2;           // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
+let AnalyticsRetention = 0.10;  // analytics retention beyond 90 days, $/GB/month
+let LakeStorage = 0.026;        // data lake storage, $/GB/month (billed after 6:1 compression)
+let AnalyticsDays = 550;        // workspace analytics retention, days
+let TotalDays = 550;            // workspace total retention (analytics + data lake), days
 let U = Usage | where TimeGenerated > ago(30d);
 let Today = toscalar(U | where TimeGenerated > startofday(now()) and IsBillable == true | summarize sum(Quantity) / 1024.0);
 let Avg7 = toscalar(U | where TimeGenerated > ago(7d) and IsBillable == true | summarize sum(Quantity) / 1024.0 / 7);
 let Month = toscalar(U | where IsBillable == true | summarize sum(Quantity) / 1024.0);
 let Free = toscalar(U | where IsBillable == false | summarize sum(Quantity) / 1024.0);
 let Tables = toscalar(U | where TimeGenerated > ago(1d) and Quantity > 0 | summarize dcount(DataType));
+let AllGB = Month + Free;
+let IngestCost = Avg7 * 30 * PricePerGB;
+let RetCost = AllGB * (max_of(AnalyticsDays - 90, 0) / 30.4) * AnalyticsRetention
+            + (AllGB / 6.0) * (max_of(TotalDays - AnalyticsDays, 0) / 30.4) * LakeStorage;
+let LakeRetCost = (AllGB / 6.0) * (max_of(TotalDays - 90, 0) / 30.4) * LakeStorage;
 print Rows = pack_array(
     bag_pack("Metric", "📥 Today", "Value", strcat(round(Today, 2), " GB")),
     bag_pack("Metric", "📅 7-Day Daily Avg", "Value", strcat(round(Avg7, 2), " GB")),
     bag_pack("Metric", "🗓️ Last 30 Days", "Value", strcat(round(Month, 1), " GB")),
-    bag_pack("Metric", "💰 Est. Monthly Cost", "Value", strcat("$", round(Avg7 * 30 * PricePerGB, 0))),
+    bag_pack("Metric", "💰 Est. Monthly Ingestion Cost", "Value", strcat("$", round(IngestCost, 0))),
+    bag_pack("Metric", "💾 Est. Monthly Retention Cost", "Value", strcat("$", round(RetCost, 0))),
+    bag_pack("Metric", "🧮 Est. Total Monthly Cost", "Value", strcat("$", round(IngestCost + RetCost, 0))),
+    bag_pack("Metric", "🏞️ Retention with Data Lake", "Value", strcat("$", round(iff(AnalyticsDays > 90, LakeRetCost, RetCost), 0))),
     bag_pack("Metric", "🆓 Free Data (30d)", "Value", strcat(round(Free, 1), " GB")),
     bag_pack("Metric", "🗂️ Active Tables", "Value", tostring(Tables)))
 | mv-expand Row = Rows
 | project Metric = tostring(Row.Metric), Value = tostring(Row.Value)
 ```
+
+**💾 Retention Cost** is the steady-state monthly cost once the workspace has filled its full retention, using the workspace-wide `AnalyticsDays` and `TotalDays`. **🏞️ Retention with Data Lake** keeps the same total retention but with only 90 days in analytics. For per-table numbers with your real settings, see **💾 Retention Cost** below.
 
 ## 📈 Daily Ingestion by Table
 Column chart, stacked. Billable data only.
