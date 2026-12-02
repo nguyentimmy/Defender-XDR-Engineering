@@ -29,6 +29,7 @@ Grid. Sorted by severity, then newest first.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UserSearch = tolower(trim(" ", "{UserName}"));
 let UserLocal = tostring(split(UserSearch, "@")[0]);
@@ -83,6 +84,7 @@ Pie chart. Series colors: High red, Medium orange, Low yellow, Informational gra
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UserSearch = tolower(trim(" ", "{UserName}"));
 let UserLocal = tostring(split(UserSearch, "@")[0]);
@@ -107,6 +109,7 @@ Bar chart. Alerts with several tactics count once toward each.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UserSearch = tolower(trim(" ", "{UserName}"));
 let UserLocal = tostring(split(UserSearch, "@")[0]);
@@ -132,6 +135,7 @@ Time chart. Top 5 processes by run count, everything else grouped as Other.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let P = DeviceProcessEvents
     | where TimeGenerated {TimeRange}
@@ -149,6 +153,7 @@ Pie chart. Colors: New red/orange, InProgress yellow, Resolved green.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UserSearch = tolower(trim(" ", "{UserName}"));
 let UserLocal = tostring(split(UserSearch, "@")[0]);
@@ -170,6 +175,7 @@ Grid. Bar renderer on `Count`, Thresholds on `Severity`, Date/Time on `FirstSeen
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UserSearch = tolower(trim(" ", "{UserName}"));
 let UserLocal = tostring(split(UserSearch, "@")[0]);
@@ -209,6 +215,7 @@ Time chart. Same severity colors as the pie. Change `1h` to `1d` for ranges over
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UserSearch = tolower(trim(" ", "{UserName}"));
 let UserLocal = tostring(split(UserSearch, "@")[0]);

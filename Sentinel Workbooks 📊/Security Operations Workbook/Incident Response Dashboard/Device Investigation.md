@@ -73,6 +73,7 @@ Filter on **Phase** to answer "was it only targeted?" (Pre-Compromise rows only)
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 // ============================================================
 // DEVICE INVESTIGATION - Workbook (Parameterized, Risk-Scored, Phase-Tagged)
 // ============================================================
@@ -1607,6 +1608,7 @@ Four small panels that sit under the timeline. They use the same `{DeviceName}` 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetDevice = trim(" ", "{DeviceName}");
 let Net = DeviceNetworkInfo
     | where TimeGenerated > ago(30d)
@@ -1649,6 +1651,7 @@ DeviceInfo
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceProcessEvents
 | where TimeGenerated {TimeRange}
@@ -1663,6 +1666,7 @@ DeviceProcessEvents
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceProcessEvents
 | where TimeGenerated {TimeRange}
@@ -1678,6 +1682,7 @@ DeviceProcessEvents
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let PlatformIPs = dynamic(["168.63.129.16", "169.254.169.254"]);   // Azure host and metadata endpoints
 DeviceNetworkEvents

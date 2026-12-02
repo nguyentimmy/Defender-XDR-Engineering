@@ -55,6 +55,7 @@ Filter on **Phase** to answer "was the user only targeted?" versus "did someone 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 // ============================================================
 // USER INVESTIGATION - Workbook (Parameterized, Risk-Scored, Phase-Tagged)
 // Parameters: {UserPrincipalName} (empty = all users), {TimeRange}
@@ -393,6 +394,7 @@ A second grid panel that lists every sign-in for the selected user, interactive 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 let LegacyClients = dynamic([
     "Exchange ActiveSync", "IMAP4", "POP3", "Authenticated SMTP", "Other clients",
@@ -464,6 +466,7 @@ A tile row for the selected user that shows whether the account has been contain
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 AuditLogs
 | where TimeGenerated {TimeRange}
@@ -506,6 +509,7 @@ Every phishing, malware and spam email sent to the selected user, ranked by how 
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 let Clicks = UrlClickEvents
     | where TimeGenerated {TimeRange}
@@ -559,6 +563,7 @@ Four small panels that give the account's background next to the timeline. They 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 let Id = toscalar(union isfuzzy=true
         (IdentityInfo | where TimeGenerated > ago(14d) | where tolower(AccountUPN) == TargetUser),
@@ -601,6 +606,7 @@ print Rows = pack_array(
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 union isfuzzy=true SigninLogs, AADNonInteractiveUserSignInLogs
 | where TimeGenerated {TimeRange}
@@ -615,6 +621,7 @@ union isfuzzy=true SigninLogs, AADNonInteractiveUserSignInLogs
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 union isfuzzy=true
     (SigninLogs
@@ -635,6 +642,7 @@ union isfuzzy=true
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 let UserLocal = tostring(split(TargetUser, "@")[0]);
 union isfuzzy=true

@@ -28,6 +28,7 @@ Tiles. Title: `Metric`, Left: `Value`.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let Inc = SecurityIncident
     | where TimeGenerated {TimeRange}
     | where CreatedTime {TimeRange}
@@ -64,6 +65,7 @@ Grid.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -90,6 +92,7 @@ Line chart. Weekly, by the week the incident was created.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -110,6 +113,7 @@ Line chart. If Created stays above Closed, the backlog is growing.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let Inc = SecurityIncident
     | where TimeGenerated {TimeRange}
     | summarize arg_max(TimeGenerated, *) by IncidentNumber;
@@ -126,6 +130,7 @@ Grid.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -155,6 +160,7 @@ Bar chart, stacked by status.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -170,6 +176,7 @@ Pie chart. Closed incidents only.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -189,6 +196,7 @@ Grid. Detections closed at least 5 times, ranked by how often they turn out beni
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let MinClosed = 5;
 SecurityIncident
 | where TimeGenerated {TimeRange}

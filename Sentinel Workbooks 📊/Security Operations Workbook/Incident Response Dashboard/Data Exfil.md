@@ -80,6 +80,7 @@ Every row gets a `RiskScore` (0–10, capped) and a Severity label: 🔴 Critica
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 // ============================================================
 // DEVICE COMPROMISE TRIAGE - Workbook (Parameterized, Risk-Scored)
 // ============================================================

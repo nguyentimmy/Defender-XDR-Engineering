@@ -47,6 +47,7 @@ Panels 7 to 9, 11 to 13, 22 and 23 cover agents running on the attacker's own in
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let LLMDomains = dynamic([
     "api.anthropic.com", "api.openai.com", "openai.azure.com",
@@ -103,6 +104,7 @@ union isfuzzy=true
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let LLMDomains = dynamic([
     "api.anthropic.com", "api.openai.com", "openai.azure.com",
@@ -148,6 +150,7 @@ Scripting runtimes and CLI tools calling LLM APIs rank highest, because that's h
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let LLMDomains = dynamic([
     "api.anthropic.com", "api.openai.com", "openai.azure.com",
@@ -197,6 +200,7 @@ The main signature of an autonomous attack tool: one host makes unsanctioned LLM
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let LLMDomains = dynamic([
     "api.anthropic.com", "api.openai.com", "openai.azure.com",
@@ -256,6 +260,7 @@ Agents chain recon tools quickly from a single parent process. This catches the 
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let Tools = dynamic([
     "httpx", "subfinder", "katana", "ffuf", "nuclei", "naabu", "amass",
@@ -293,6 +298,7 @@ Installs of AI agent frameworks and offensive AI tools through pip, npm, git, do
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let OffensiveAI = dynamic([
     "artex", "antifox", "scopeweaver", "pentestgpt", "pentagi", "hackingbuddygpt", "hexstrike", "villager",
@@ -332,6 +338,7 @@ Groups inbound connections by source in 5-minute windows. Includes connections t
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let BurstWindow = 5m;
 let MinPorts = 10;
@@ -395,6 +402,7 @@ Failed logons from one source in 5-minute windows. Many accounts means spraying,
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let BurstWindow = 5m;
 let MinFailures = 20;
@@ -451,6 +459,7 @@ Sources that set off many WAF rules in a short window. Many distinct rules from 
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let BurstWindow = 5m;
 let MinMatches = 50;
 let MinRules = 5;
@@ -498,6 +507,7 @@ Windows can split a burst across two minute boundaries, so the query checks two 
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let MinDistinct = 8;
 let DiscoveryBins = dynamic([
@@ -571,6 +581,7 @@ Failed Entra ID sign-ins from one IP in 5-minute windows, across interactive and
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let BurstWindow = 5m;
 let MinFailures = 20;
 let MinUsers = 5;
@@ -641,6 +652,7 @@ Requests for files that should never be public: `/.env`, `/.git/`, cloud and SSH
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let MinPaths = 10;          // distinct sensitive paths for a machine-speed sweep
 let SweepMinutes = 10;
@@ -697,6 +709,7 @@ IPs that probed sensitive paths and **then** tried to sign in to Entra ID. This 
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let Allowlist = dynamic([]);   // corporate egress IPs, approved scanners
 let ValidPwCodes = dynamic(["50072", "50074", "50076", "50079", "50158", "53003"]);
@@ -750,6 +763,7 @@ New or changed MCP (Model Context Protocol) config files for Claude Desktop, Cla
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let McpFiles = dynamic(["claude_desktop_config.json", "mcp.json", ".mcp.json", "mcp_config.json"]);
 let McpFolders = @"(?i)[\\/](Claude|\.claude|\.cursor|\.vscode|Code|windsurf|\.codeium)[\\/]";
@@ -794,6 +808,7 @@ Searches for LLM API keys and AI tool credentials. Stolen keys feed "LLMjacking"
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let KeyPrefixes = @"sk-(ant|proj|or)-";
 let KeyNames = dynamic([
@@ -839,6 +854,7 @@ Docker or Podman pulling or running offensive images: recon toolkits, C2 framewo
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let ContainerCli = dynamic(["docker", "docker.exe", "podman", "podman.exe", "nerdctl", "docker-compose", "docker-compose.exe"]);
 let AgentImages = @"artex|antifox|scopeweaver|scopesentry|pentestgpt|hexstrike|cairn-worker|vxcontrol/(pentagi|kali-linux)|strix-sandbox|cyberstrike";
@@ -886,6 +902,7 @@ Known ARTEX markers across web, sign-in and endpoint data: user agents that name
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UAHigh   = @"(?i)artex|scopeweaver|spa-api-recon";
 let UAMedium = @"(?i)hexstrike|cyberstrikeai|reconprobe/1\.0|norma/0\.4|azure-toolkit/1\.0";
@@ -960,6 +977,7 @@ A web server (IIS, Apache, nginx, PHP, Tomcat) or database (SQL Server, MySQL, P
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let WebParents = dynamic(["w3wp.exe", "iisexpress.exe", "httpd.exe", "httpd", "apache2", "nginx.exe", "nginx",
     "php-cgi.exe", "php-fpm", "tomcat.exe", "tomcat9.exe", "java.exe", "java"]);
@@ -996,6 +1014,7 @@ Apps and service principals abusing their own access in Entra ID: assigning them
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let MinSecretFailures = 5;
 let RoleOps = dynamic(["Add app role assignment to service principal", "Add member to role", "Add eligible member to role"]);
 let SecretFailCodes = dynamic(["7000215", "7000222"]);   // invalid / expired client secret
@@ -1052,6 +1071,7 @@ Password sprays sent at a steady machine rhythm, such as one attempt every secon
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let MinAttempts = 20;
 let MinUsers = 5;
 let Allowlist = dynamic([]);   // corporate egress IPs
@@ -1091,6 +1111,7 @@ Hosts reaching out-of-band testing services (webhook bins, interactsh and Burp C
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetDevice = trim(" ", "{DeviceName}");
 let Oast = dynamic(["interact.sh", "oast.fun", "oast.live", "oast.me", "oast.online", "oast.pro", "oast.site",
     "oastify.com", "burpcollaborator.net", "dnslog.cn", "ceye.io", "requestrepo.com"]);
@@ -1140,6 +1161,7 @@ One site probed by 50 or more addresses in 40 minutes, each sending only a few r
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let MinSources = 50;       // distinct addresses sending attack-looking requests to one site in 40 minutes
 let MaxPerSource = 10;     // median requests per address (low = rotating proxies)
@@ -1185,6 +1207,7 @@ A device connecting out to an internet address that was probing your web apps. A
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let Allowlist = dynamic([]);   // vulnerability scanners, monitoring, CDN and load balancer IPs
 let Attack = @"(?i)(union(\s|\+|%20)+select|sleep\(|extractvalue|\.\./|%2e%2e|/etc/passwd|<script|%3cscript|\$\{|\{\{|/\.git|/\.env|/\.aws/|wp-config|phpinfo|web\.config|appsettings|\.(bak|sql|old|zip)$)";
@@ -1235,6 +1258,7 @@ Kerberos requests for many accounts from one address in 10 minutes, mostly unkno
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let Allowlist = dynamic([]);   // management, backup, monitoring and vulnerability-scanner hosts
 let MinAccounts = 25;
@@ -1284,6 +1308,7 @@ Scanners, Kerberos and SMB attack tools and exploit kits started by an AI agent 
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let AttackTools = dynamic(["nmap", "naabu", "masscan", "nuclei", "katana", "dalfox", "ffuf", "gobuster", "feroxbuster",
     "dirsearch", "nikto", "sqlmap", "wpscan", "hydra", "medusa", "kerbrute", "netexec", "nxc", "crackmapexec",

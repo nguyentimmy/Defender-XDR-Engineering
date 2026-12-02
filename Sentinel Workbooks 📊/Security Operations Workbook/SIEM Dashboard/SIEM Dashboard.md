@@ -34,6 +34,7 @@ Tiles. Title: `Metric`, Left: `Value`.
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let PricePerGB = 5.2;           // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
 let AnalyticsRetention = 0.10;  // analytics retention beyond 90 days, $/GB/month
 let LakeStorage = 0.026;        // data lake storage, $/GB/month (billed after 6:1 compression)
@@ -72,6 +73,7 @@ Column chart, stacked. Billable data only.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let Top = Usage
     | where TimeGenerated {TimeRange}
     | where IsBillable == true
@@ -92,6 +94,7 @@ Line chart. Last 60 days of daily ingestion cost against the expected cost (week
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let PricePerGB = 5.2;   // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
 Usage
 | where TimeGenerated > startofday(ago(60d))
@@ -111,6 +114,7 @@ Line chart. Daily ingestion cost for the 5 most expensive tables over the select
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let PricePerGB = 5.2;
 let Top = Usage
     | where TimeGenerated {TimeRange}
@@ -132,6 +136,7 @@ Grid. Compares the selected range with the same-length period before it.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let PricePerGB = 5.2;
 let Start = {TimeRange:start};
 let End = {TimeRange:end};
@@ -163,6 +168,7 @@ Grid. Billable ingestion, ingestion cost, retention cost and total cost per cale
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let PricePerGB = 5.2;           // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
 let AnalyticsRetention = 0.10;  // analytics retention beyond 90 days, $/GB/month
 let LakeStorage = 0.026;        // data lake storage, $/GB/month (billed after 6:1 compression)
@@ -215,6 +221,7 @@ az monitor log-analytics workspace table list -g <resource-group> --workspace-na
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let PricePerGB          = 5.2;    // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
 let AnalyticsRetention  = 0.10;   // analytics retention beyond 90 days, $/GB/month
 let LakeStorage         = 0.026;  // data lake storage, $/GB/month (billed after 6:1 compression)
@@ -277,6 +284,7 @@ Grid. Daily volume per table over 30 days, flagged where the last 3 days fall ou
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 Usage
 | where TimeGenerated > ago(30d)
 | where IsBillable == true
@@ -298,6 +306,7 @@ Grid. Last 24 hours. Shows which machines or appliances drive volume in each tab
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 union withsource = Table isfuzzy = true
     SecurityEvent, Syslog, CommonSecurityLog, Event, W3CIISLog,
     DeviceProcessEvents, DeviceNetworkEvents, DeviceFileEvents, DeviceEvents, DeviceRegistryEvents, DeviceImageLoadEvents
@@ -314,6 +323,7 @@ Grid. Edit the list to match the tables your detections depend on. `MaxMinutes` 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let Expected = datatable(Table:string, MaxMinutes:long) [
     "SigninLogs", 60, "AADNonInteractiveUserSignInLogs", 60, "AuditLogs", 120, "OfficeActivity", 120,
     "SecurityEvent", 60, "DeviceProcessEvents", 30, "DeviceNetworkEvents", 30, "DeviceEvents", 60,
@@ -342,6 +352,7 @@ Grid. Needs `SentinelHealth` turned on.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 SentinelHealth
 | where TimeGenerated {TimeRange}
 | where SentinelResourceType == "Data connector"
@@ -362,6 +373,7 @@ Grid. Sources that sent data in the 7 days before yesterday but nothing in the l
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 union withsource = Table isfuzzy = true SecurityEvent, Syslog, CommonSecurityLog, Event, W3CIISLog
 | where TimeGenerated > ago(8d)
 | extend Source = tolower(coalesce(column_ifexists("DeviceName", ""), column_ifexists("Computer", "")))
@@ -379,6 +391,7 @@ Grid. Last 6 hours. Late data delays every scheduled rule that reads it: a rule 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 union withsource = Table isfuzzy = true
     SigninLogs, AuditLogs, OfficeActivity, SecurityEvent, DeviceProcessEvents, DeviceNetworkEvents,
     EmailEvents, CommonSecurityLog, Syslog, SecurityAlert
@@ -400,6 +413,7 @@ Grid. Azure Monitor Agent machines, worst first.
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 Heartbeat
 | where TimeGenerated > ago(7d)
 | summarize arg_max(TimeGenerated, Category, Version, OSType, OSName, ComputerIP, ResourceGroup) by Computer
@@ -415,6 +429,7 @@ Grid. Needs `SentinelHealth` turned on. Only rules with at least one failure or 
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 SentinelHealth
 | where TimeGenerated {TimeRange}
 | where SentinelResourceType in ("Analytics Rule", "Automation rule")

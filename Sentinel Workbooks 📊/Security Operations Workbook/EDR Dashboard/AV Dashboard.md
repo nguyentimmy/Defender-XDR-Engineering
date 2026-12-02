@@ -34,6 +34,7 @@ Grid
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceEvents
 | where TimeGenerated {TimeRange}
@@ -95,6 +96,7 @@ Pie chart. Series colors: Critical red, High orange, Medium yellow, Low green.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceEvents
 | where TimeGenerated {TimeRange}
@@ -127,6 +129,7 @@ Tiles: Title = `Metric`, Left = `Value`
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let AV = DeviceEvents
     | where TimeGenerated {TimeRange}
@@ -150,6 +153,7 @@ Time chart
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let AV = DeviceEvents
     | where TimeGenerated {TimeRange}
@@ -169,6 +173,7 @@ Grid: Bar renderer on `Detections`, Date/Time renderer on `FirstSeen` and `LastS
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceEvents
 | where TimeGenerated {TimeRange}
@@ -192,6 +197,7 @@ Each file in an antivirus alert with the verdict and remediation state automated
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let AvAlerts = AlertInfo
     | where TimeGenerated {TimeRange}
@@ -243,6 +249,7 @@ Grid
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let EdrProcesses = dynamic([
     "MsMpEng.exe", "MsSense.exe", "SenseIR.exe", "SenseCncProxy.exe",
@@ -444,6 +451,7 @@ Grid
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetDevice = trim(" ", "{DeviceName}");
 let Lookback = 30d;
 let MDE = DeviceInfo
@@ -544,6 +552,7 @@ Tiles: Title = `Metric`, Left = `Value`
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetDevice = trim(" ", "{DeviceName}");
 let Lookback = 30d;
 let MDE = DeviceInfo
@@ -600,6 +609,7 @@ Pie chart. Colors: Active green, Inactive red, Impaired orange, Unknown gray.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceInfo
 | where TimeGenerated {TimeRange}
@@ -622,6 +632,7 @@ Pie chart. Colors: Onboarded green, Not Onboarded orange, Unsupported red, Insuf
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceInfo
 | where TimeGenerated {TimeRange}
@@ -643,6 +654,7 @@ Pie chart. Colors: Onboarded green, Not Onboarded orange.
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetDevice = tolower(trim(" ", "{DeviceName}"));
 let Lookback = 30d;
 let MDE = DeviceInfo
@@ -686,6 +698,7 @@ Every machine without a Defender sensor in the last 30 days, from two sources: m
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetDevice = tolower(trim(" ", "{DeviceName}"));
 let Lookback = 30d;
 let MDE = DeviceInfo

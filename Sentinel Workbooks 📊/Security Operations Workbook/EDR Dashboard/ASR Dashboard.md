@@ -32,6 +32,7 @@ Grid. Thresholds on `Severity` (High red, Medium orange, Low yellow), Bar render
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -65,6 +66,7 @@ Tiles: Title = `Metric`, Left = `Value`.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -94,6 +96,7 @@ Bar chart (or Categorical bar for horizontal). Series colors: Block red, Audit g
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -120,6 +123,7 @@ Pie chart. Colors: Block red, Audit gray.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -143,6 +147,7 @@ Pie chart. Colors: High red, Medium orange, Low yellow.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -169,6 +174,7 @@ Time chart.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -197,6 +203,7 @@ Grid. Bar renderer on `Hits`.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -227,6 +234,7 @@ Grid. Bar renderer on `Hits`.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -257,6 +265,7 @@ Grid.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);

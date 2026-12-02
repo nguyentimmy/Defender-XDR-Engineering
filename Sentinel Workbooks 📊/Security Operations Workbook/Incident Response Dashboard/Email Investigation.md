@@ -40,6 +40,7 @@ Headline counts for the matching messages. **⚠️ Threats Still in Inbox** is 
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
 let SubjectText = trim(@"\s+", "{EmailSubject:escape}");
@@ -102,6 +103,7 @@ Matching deliveries over the time range, split by verdict. A tight spike to many
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
 let SubjectText = trim(@"\s+", "{EmailSubject:escape}");
@@ -129,6 +131,7 @@ One row per recipient, ranked by exposure: reached the URL, click blocked, still
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
 let SubjectText = trim(@"\s+", "{EmailSubject:escape}");
@@ -189,6 +192,7 @@ Every matching delivery, one row per recipient, with the verdict, delivery locat
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
 let SubjectText = trim(@"\s+", "{EmailSubject:escape}");
@@ -249,6 +253,7 @@ Every link in the matching messages, with how many messages carried it and how o
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
 let SubjectText = trim(@"\s+", "{EmailSubject:escape}");
@@ -291,6 +296,7 @@ Every attachment in the matching messages, checked against the device tables. **
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
 let SubjectText = trim(@"\s+", "{EmailSubject:escape}");
@@ -340,6 +346,7 @@ Every Safe Links click on a link from the matching messages, including clicks af
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
 let SubjectText = trim(@"\s+", "{EmailSubject:escape}");
@@ -372,6 +379,7 @@ Everything that happened to the matching messages after they were delivered: ZAP
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
 let SubjectText = trim(@"\s+", "{EmailSubject:escape}");
@@ -403,6 +411,7 @@ EmailPostDeliveryEvents
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
+// Time range: Set in query (uses its own lookback)
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
 let SubjectText = trim(@"\s+", "{EmailSubject:escape}");

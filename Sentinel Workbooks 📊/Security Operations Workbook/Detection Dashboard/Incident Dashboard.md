@@ -30,6 +30,7 @@ Tiles. Title: `Metric`, Left: `Value`.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let SlaHours = dynamic({"High": 4, "Medium": 24, "Low": 72, "Informational": 168});
 let Inc = SecurityIncident
     | where TimeGenerated {TimeRange}
@@ -73,6 +74,7 @@ Grid. Sorted by SLA breach, then severity, then oldest first.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let SlaHours = dynamic({"High": 4, "Medium": 24, "Low": 72, "Informational": 168});
 let StaleHours = 24;
 SecurityIncident
@@ -113,6 +115,7 @@ Pie chart. Series colors: High red, Medium orange, Low yellow, Informational gra
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -130,6 +133,7 @@ Pie chart. Colors: New red, Active yellow, Closed green.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -145,6 +149,7 @@ Bar chart. Stacked by reason.
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -167,6 +172,7 @@ Grid. The incidents that keep coming back. A title with a high false or benign p
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -196,6 +202,7 @@ Grid. Hosts, accounts and IPs that appear in the most incidents. An entity in se
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 let Inc = SecurityIncident
     | where TimeGenerated {TimeRange}
     | where CreatedTime {TimeRange}
@@ -232,6 +239,7 @@ Time chart. Same severity colors as the pie. Change `1d` to `1h` for ranges unde
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
