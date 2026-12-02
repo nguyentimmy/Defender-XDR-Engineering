@@ -7,31 +7,6 @@ Select a user and time range to get a chronological timeline of email, identity 
 
 ---
 
-## 📝 About Panel
-
-Shown as a text panel at the top of this dashboard in the workbook.
-
-```markdown
-## 🎯 Why this exists
-
-A compromised account leaves traces across sign-in logs, email, cloud apps and devices. This workbook pulls them into one view for a single user, from the first phishing email to token theft and persistence.
-
-- **Sign-ins in context.** Risky, failed and unusual sign-ins next to the phishing and clicks that came before them.
-- **Before and after.** Every event is tagged as before or after the first sign of compromise, so the takeover window is clear.
-- **Containment check.** Shows whether sessions were revoked and the password reset, and whether activity continued afterwards.
-
-Use it when a user is named in an alert, reports a phishing email they interacted with, or shows up in a spray or token-replay hunt.
-
-## 🔗 Quick links (Microsoft Defender)
-
-- 🚨 [Incidents](https://security.microsoft.com/incidents) - correlated incidents to triage
-- 👤 [Identities](https://security.microsoft.com/identities) - user page, risk level and activity
-- 📧 [Explorer](https://security.microsoft.com/threatexplorerv3) - emails delivered to the user
-- 🔐 [Microsoft Entra admin center](https://entra.microsoft.com) - sign-in logs, risky users, revoke sessions
-
-> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate through the normal IR process, and use this workbook alongside it for extra context.
-```
-
 ## Why this exists
 
 Account compromise plays out across Entra ID sign-in logs, directory audit logs, and Exchange mailbox activity — three different tables with three different schemas. Reconstructing what an attacker did to an account means querying all of them and lining up timestamps manually.
@@ -742,3 +717,35 @@ union isfuzzy=true
 - User Info reads `IdentityInfo`, which needs **UEBA** turned on in Sentinel. Without it, only the user, MFA methods and last sign-in fill in.
 - User Info and MFA methods look back 30 days regardless of the time range, so the profile still shows during a short investigation window.
 - An unknown device in **Devices**, or a new IP in **IPs & Locations**, is a quick pivot into the Device Investigation workbook.
+
+---
+
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+<details>
+<summary>📝 Show About panel text</summary>
+
+```markdown
+## 🎯 Why this exists
+
+A compromised account leaves traces across sign-in logs, email, cloud apps and devices. This workbook pulls them into one view for a single user, from the first phishing email to token theft and persistence.
+
+- **Sign-ins in context.** Risky, failed and unusual sign-ins next to the phishing and clicks that came before them.
+- **Before and after.** Every event is tagged as before or after the first sign of compromise, so the takeover window is clear.
+- **Containment check.** Shows whether sessions were revoked and the password reset, and whether activity continued afterwards.
+
+Use it when a user is named in an alert, reports a phishing email they interacted with, or shows up in a spray or token-replay hunt.
+
+## 🔗 Quick links (Microsoft Defender)
+
+- 🚨 [Incidents](https://security.microsoft.com/incidents) - correlated incidents to triage
+- 👤 [Identities](https://security.microsoft.com/identities) - user page, risk level and activity
+- 📧 [Explorer](https://security.microsoft.com/threatexplorerv3) - emails delivered to the user
+- 🔐 [Microsoft Entra admin center](https://entra.microsoft.com) - sign-in logs, risky users, revoke sessions
+
+> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate through the normal IR process, and use this workbook alongside it for extra context.
+```
+
+</details>

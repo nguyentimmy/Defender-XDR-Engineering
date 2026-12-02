@@ -28,27 +28,6 @@ The SIEM Dashboard tab of the Security Operations Workbook covers the health of 
 
 ---
 
-## 📝 About Panel
-
-Shown as a text panel at the top of this dashboard in the workbook.
-
-```markdown
-## 🎯 Why this exists
-
-The SIEM is only as good as the data in it, and data costs money. This tab shows what's coming in and what it costs, and whether connectors, agents and rules are healthy, so gaps and cost spikes are caught early.
-
-- **Cost.** Ingestion and retention cost per day, month and table, with spikes flagged and data lake savings estimated.
-- **Health.** Silent sources, late data, failing connectors and failing rules.
-
-## 🔗 Quick links (Azure)
-
-- 💰 [Cost Management](https://portal.azure.com/#view/Microsoft_Azure_CostManagement/Menu/~/overview) - actual Sentinel and Log Analytics spend
-- 🗄️ [Log Analytics workspaces](https://portal.azure.com/#browse/Microsoft.OperationalInsights%2Fworkspaces) - tables, retention and data collection rules
-- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - query any table behind these panels
-
-> ⚠️ **Disclaimer:** Costs are estimates from `Usage` and the prices set in each query. Check Cost Management for the actual bill.
-```
-
 ## 📊 Ingestion Summary
 Tiles. Title: `Metric`, Left: `Value`.
 
@@ -538,6 +517,34 @@ SentinelHealth
 | sort by Issues desc
 | project Rule = SentinelResourceName, Type = SentinelResourceType, Kind = SentinelResourceKind, Health, Issues, Runs,
           LastIssue, Reasons, LatestStatus = Status, Description
+```
+
+</details>
+
+---
+
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+<details>
+<summary>📝 Show About panel text</summary>
+
+```markdown
+## 🎯 Why this exists
+
+The SIEM is only as good as the data in it, and data costs money. This tab shows what's coming in and what it costs, and whether connectors, agents and rules are healthy, so gaps and cost spikes are caught early.
+
+- **Cost.** Ingestion and retention cost per day, month and table, with spikes flagged and data lake savings estimated.
+- **Health.** Silent sources, late data, failing connectors and failing rules.
+
+## 🔗 Quick links (Azure)
+
+- 💰 [Cost Management](https://portal.azure.com/#view/Microsoft_Azure_CostManagement/Menu/~/overview) - actual Sentinel and Log Analytics spend
+- 🗄️ [Log Analytics workspaces](https://portal.azure.com/#browse/Microsoft.OperationalInsights%2Fworkspaces) - tables, retention and data collection rules
+- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - query any table behind these panels
+
+> ⚠️ **Disclaimer:** Costs are estimates from `Usage` and the prices set in each query. Check Cost Management for the actual bill.
 ```
 
 </details>

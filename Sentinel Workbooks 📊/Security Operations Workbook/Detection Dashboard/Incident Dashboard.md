@@ -24,27 +24,6 @@ The **Incident Dashboard** group of the Detection Dashboard tab, below the [Aler
 
 ---
 
-## 📝 About Panel
-
-Shown as a text panel at the top of this dashboard in the workbook.
-
-```markdown
-## 🎯 Why this exists
-
-Alerts are correlated into incidents, and incidents are what analysts own and close. This tab shows the queue from a case perspective: what's open, who owns it, how long it's been waiting and how it was closed.
-
-- **Watch the queue.** Open incidents by severity, owner and age, with SLA breaches first.
-- **Check outcomes.** Classification and closing reasons, so false positives can be tuned out.
-
-## 🔗 Quick links (Microsoft Defender)
-
-- 📁 [Cases](https://security.microsoft.com/cases) - case queue for ongoing investigations
-- 🚨 [Incidents](https://security.microsoft.com/incidents) - correlated incidents to triage
-- ⚠️ [Alerts](https://security.microsoft.com/alerts) - individual alerts behind each incident
-
-> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate incidents through the normal IR process.
-```
-
 ## 📊 Incident Summary
 Tiles. Title: `Metric`, Left: `Value`.
 
@@ -307,6 +286,34 @@ SecurityIncident
 | where "{Owner}" == "*" or iff(isempty(OwnerName), "Unassigned", OwnerName) == "{Owner}"
 | summarize Incidents = count() by bin(CreatedTime, 1d), Severity
 | render timechart
+```
+
+</details>
+
+---
+
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+<details>
+<summary>📝 Show About panel text</summary>
+
+```markdown
+## 🎯 Why this exists
+
+Alerts are correlated into incidents, and incidents are what analysts own and close. This tab shows the queue from a case perspective: what's open, who owns it, how long it's been waiting and how it was closed.
+
+- **Watch the queue.** Open incidents by severity, owner and age, with SLA breaches first.
+- **Check outcomes.** Classification and closing reasons, so false positives can be tuned out.
+
+## 🔗 Quick links (Microsoft Defender)
+
+- 📁 [Cases](https://security.microsoft.com/cases) - case queue for ongoing investigations
+- 🚨 [Incidents](https://security.microsoft.com/incidents) - correlated incidents to triage
+- ⚠️ [Alerts](https://security.microsoft.com/alerts) - individual alerts behind each incident
+
+> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate incidents through the normal IR process.
 ```
 
 </details>

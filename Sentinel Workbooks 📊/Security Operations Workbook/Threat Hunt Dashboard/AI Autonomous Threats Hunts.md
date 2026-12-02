@@ -6,27 +6,6 @@ A Microsoft Sentinel workbook that tracks LLM API usage and AI-driven attack act
 
 ---
 
-## 📝 About Panel
-
-Shown as a text panel at the top of this dashboard in the workbook.
-
-```markdown
-## 🎯 Why this exists
-
-AI tools and autonomous attack agents behave differently from people: machine-speed discovery, scanning and sign-in spraying, plus LLM API traffic from places it shouldn't come from. This tab hunts for both.
-
-- **AI usage.** Which devices and users call LLM APIs, and which ones are unexpected.
-- **AI-driven attacks.** Bursts of recon, scans and sign-ins too fast or too broad for a person.
-
-## 🔗 Quick links (Microsoft Defender)
-
-- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - pivot on devices, IPs and users
-- ☁️ [Cloud apps](https://security.microsoft.com/cloudapps/app-catalog) - AI apps in use and their risk
-- 💻 [Devices](https://security.microsoft.com/machines) - isolate devices running offensive tooling
-
-> ⚠️ **Disclaimer:** This doesn't replace alert triage. Alerts and incidents should still be investigated through the normal IR process.
-```
-
 ## 🗂️ Panels
 
 | # | Panel | Visualization | Purpose |
@@ -1550,3 +1529,31 @@ Panels 9, 12, 13, 17, 22 and 23 and the Sensitive Files Served tile stay empty u
 - **Kerberos and fan-out:** Panel 24 needs Security events from domain controllers (4768, 4771) and servers (4624). SCCM, backup and scanner hosts log on to many machines; add them to `Allowlist`.
 - **Agent CLIs:** Panel 25 shows staff using Claude Code or Codex for authorized testing. The Critical rank is for agents running with auto-approve flags such as `--dangerously-skip-permissions` or `--yolo`.
 - **Model APIs:** The LLM domain lists include the Chinese model APIs and gateways these frameworks use (DashScope, Moonshot/Kimi, Zhipu, SiliconFlow, MiniMax, Volcano Engine, StepFun, Baidu Qianfan, Novita). Remove any your organization sanctions.
+
+---
+
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+<details>
+<summary>📝 Show About panel text</summary>
+
+```markdown
+## 🎯 Why this exists
+
+AI tools and autonomous attack agents behave differently from people: machine-speed discovery, scanning and sign-in spraying, plus LLM API traffic from places it shouldn't come from. This tab hunts for both.
+
+- **AI usage.** Which devices and users call LLM APIs, and which ones are unexpected.
+- **AI-driven attacks.** Bursts of recon, scans and sign-ins too fast or too broad for a person.
+
+## 🔗 Quick links (Microsoft Defender)
+
+- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - pivot on devices, IPs and users
+- ☁️ [Cloud apps](https://security.microsoft.com/cloudapps/app-catalog) - AI apps in use and their risk
+- 💻 [Devices](https://security.microsoft.com/machines) - isolate devices running offensive tooling
+
+> ⚠️ **Disclaimer:** This doesn't replace alert triage. Alerts and incidents should still be investigated through the normal IR process.
+```
+
+</details>
