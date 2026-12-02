@@ -274,6 +274,13 @@
               "groupType": "editable",
               "items": [
                 {
+                  "type": 1,
+                  "content": {
+                    "json": "## 🎯 Why this exists\n\nAlerts come from every Defender product and Sentinel rule at once. This tab shows them in one view: what's firing, how often, on which entities and which rules are the noisiest, so the important ones don't get lost.\n\n- **See what's firing.** Alerts by severity, product, rule and entity over time.\n- **Spot noise.** Repeat alerts and the rules behind them, so they can be tuned.\n\n## 🔗 Quick links (Microsoft Defender)\n\n- ⚠️ [Alerts](https://security.microsoft.com/alerts) - individual alerts across Defender and Sentinel\n- 🚨 [Incidents](https://security.microsoft.com/incidents) - correlated incidents to triage\n- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - pivot on any alert entity\n\n> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate alerts through the normal IR process."
+                  },
+                  "name": "detection-alerts-about"
+                },
+                {
                   "type": 3,
                   "content": {
                     "version": "KqlItem/1.0",
@@ -399,6 +406,13 @@
               "version": "NotebookGroup/1.0",
               "groupType": "editable",
               "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "## 🎯 Why this exists\n\nAlerts are correlated into incidents, and incidents are what analysts own and close. This tab shows the queue from a case perspective: what's open, who owns it, how long it's been waiting and how it was closed.\n\n- **Watch the queue.** Open incidents by severity, owner and age, with SLA breaches first.\n- **Check outcomes.** Classification and closing reasons, so false positives can be tuned out.\n\n## 🔗 Quick links (Microsoft Defender)\n\n- 📁 [Cases](https://security.microsoft.com/cases) - case queue for ongoing investigations\n- 🚨 [Incidents](https://security.microsoft.com/incidents) - correlated incidents to triage\n- ⚠️ [Alerts](https://security.microsoft.com/alerts) - individual alerts behind each incident\n\n> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate incidents through the normal IR process."
+                  },
+                  "name": "detection-incidents-about"
+                },
                 {
                   "type": 3,
                   "content": {
@@ -594,6 +608,13 @@
               "version": "NotebookGroup/1.0",
               "groupType": "editable",
               "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "## 🎯 Why this exists\n\nAntivirus detections are spread across alerts, device timelines and reports. This tab puts them in one view so infected devices, repeat threats and protection gaps stand out quickly.\n\n- **See what's being caught.** Detections ranked by device, user and threat, with remediation status.\n- **Catch protection gaps.** Devices with AV off, outdated signatures, missed scans or tamper protection off.\n\n## 🔗 Quick links (Microsoft Defender)\n\n- 💊 [Device health](https://security.microsoft.com/devicehealth) - AV mode, engine and signature versions\n- ⚠️ [Alerts](https://security.microsoft.com/alerts) - antivirus alerts to triage\n- 💻 [Devices](https://security.microsoft.com/machines) - isolate, scan or collect an investigation package\n- 📋 [Action center](https://security.microsoft.com/action-center/history) - quarantined files and remediation history\n\n> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate through the normal IR process."
+                  },
+                  "name": "edr-av-about"
+                },
                 {
                   "type": 3,
                   "content": {
@@ -945,6 +966,13 @@
               "groupType": "editable",
               "items": [
                 {
+                  "type": 1,
+                  "content": {
+                    "json": "## 🎯 Why this exists\n\nASR blocks and audits show what risky behavior is being stopped, or would be. This tab shows which rules fire most, on which devices, so rules can be tuned before moving from audit to block.\n\n- **See what's being blocked.** Events by rule, device, process and file.\n- **Tune safely.** Audit hits show what *would* be blocked, so exclusions can be added before enforcing.\n\n## 🔗 Quick links (Microsoft Defender)\n\n- 🛡️ [ASR detections](https://security.microsoft.com/asr?viewid=detections) - blocked and audited events\n- ⚙️ [ASR configuration](https://security.microsoft.com/asr?viewid=configuration) - rule mode for each device\n- 📄 [Endpoint security policies](https://security.microsoft.com/policy-inventory) - ASR policies and exclusions\n\n> ⚠️ **Disclaimer:** Make ASR changes in policy, not per device. Test in audit before switching to block."
+                  },
+                  "name": "edr-asr-about"
+                },
+                {
                   "type": 3,
                   "content": {
                     "version": "KqlItem/1.0",
@@ -1174,6 +1202,13 @@
               "groupType": "editable",
               "items": [
                 {
+                  "type": 1,
+                  "content": {
+                    "json": "## 🎯 Why this exists\n\nWorking a suspect device normally means opening a dozen separate queries across process, registry, file, network, and logon telemetry, then lining up timestamps by hand and deciding which hits matter. During an active incident, that setup work is the bottleneck, not the analysis.\n\nThis workbook collapses all of it into a single view:\n\n- **Catches the noisier activity that may go undetected.** Many of these signals never reach the bar for an alert on their own: recon commands, LOLBin use, account changes, downloads to temp folders. Here they show up together, so the pattern becomes obvious.\n- **One view instead of many alerts.** Rather than clicking through separate alerts and log tables, you get one chronological, risk-ranked table that is easier to read and faster to act on.\n- **Export-ready.** Results can be exported (CSV or Excel) straight from the workbook, so the timeline drops directly into an IR report or ticket.\n\nUse it when a device surfaces in an alert, appears on the endpoint dashboard, belongs to a user under investigation, or was targeted and you need to know whether the attack got in.\n\n## 🔗 Quick links (Microsoft Defender)\n\n- 📁 [Cases](https://security.microsoft.com/cases) - case queue for ongoing investigations\n- 🚨 [Incidents](https://security.microsoft.com/incidents) - correlated incidents to triage\n- ⚠️ [Alerts](https://security.microsoft.com/alerts) - individual alerts across Defender and Sentinel\n- 💻 [Devices](https://security.microsoft.com/machines) - device inventory to isolate, scan, or collect an investigation package\n- ⚙️ [Action center](https://security.microsoft.com/action-center) - pending and completed remediation actions (AIR)\n\n> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate alerts and incidents through the normal IR process, and use this workbook alongside it for extra context."
+                  },
+                  "name": "ir-device-about"
+                },
+                {
                   "type": 3,
                   "content": {
                     "version": "KqlItem/1.0",
@@ -1277,6 +1312,13 @@
               "version": "NotebookGroup/1.0",
               "groupType": "editable",
               "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "## 🎯 Why this exists\n\nA compromised account leaves traces across sign-in logs, email, cloud apps and devices. This workbook pulls them into one view for a single user, from the first phishing email to token theft and persistence.\n\n- **Sign-ins in context.** Risky, failed and unusual sign-ins next to the phishing and clicks that came before them.\n- **Before and after.** Every event is tagged as before or after the first sign of compromise, so the takeover window is clear.\n- **Containment check.** Shows whether sessions were revoked and the password reset, and whether activity continued afterwards.\n\nUse it when a user is named in an alert, reports a phishing email they interacted with, or shows up in a spray or token-replay hunt.\n\n## 🔗 Quick links (Microsoft Defender)\n\n- 🚨 [Incidents](https://security.microsoft.com/incidents) - correlated incidents to triage\n- 👤 [Identities](https://security.microsoft.com/identities) - user page, risk level and activity\n- 📧 [Explorer](https://security.microsoft.com/threatexplorerv3) - emails delivered to the user\n- 🔐 [Microsoft Entra admin center](https://entra.microsoft.com) - sign-in logs, risky users, revoke sessions\n\n> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate through the normal IR process, and use this workbook alongside it for extra context."
+                  },
+                  "name": "ir-user-about"
+                },
                 {
                   "type": 3,
                   "content": {
@@ -1444,6 +1486,13 @@
               "version": "NotebookGroup/1.0",
               "groupType": "editable",
               "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "## 🎯 Why this exists\n\nScoping a phishing email means checking delivery, links, attachments, clicks and post-delivery actions across several tables. This workbook answers the scoping questions in one place, by sender, recipient, subject or message ID.\n\n- **Who got it and who clicked.** Recipients ranked by exposure: reached the URL, still in the inbox, removed.\n- **What was in it.** URLs and attachments, including whether an attachment reached a device or ran.\n- **Was it cleaned up.** ZAP and admin removals, and threats still sitting in a mailbox.\n\nUse it when a user reports a phishing email, an MDO alert names a message, or a campaign needs scoping before purging.\n\n## 🔗 Quick links (Microsoft Defender)\n\n- 📧 [Explorer](https://security.microsoft.com/threatexplorerv3) - search and purge email\n- 📨 [Submissions](https://security.microsoft.com/reportsubmission) - user-reported messages\n- 🗃️ [Quarantine](https://security.microsoft.com/quarantine) - quarantined messages\n- 🚫 [Tenant Allow/Block List](https://security.microsoft.com/tenantAllowBlockList) - block senders, URLs and files\n\n> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate through the normal IR process, and use this workbook alongside it for extra context."
+                  },
+                  "name": "ir-email-about"
+                },
                 {
                   "type": 9,
                   "content": {
@@ -1686,6 +1735,13 @@
               "groupType": "editable",
               "items": [
                 {
+                  "type": 1,
+                  "content": {
+                    "json": "## 🎯 Why this exists\n\nData leaves through many paths: cloud uploads, USB, email, archive tools, sync clients and DNS. This workbook ranks all of those signals in one risk-scored table, fleet-wide or for one device or user.\n\n- **One view across channels.** Endpoint, network and Microsoft 365 exfil signals side by side.\n- **Volume and timing.** Large or unusual transfers stand out, with who, where and when.\n\nUse it when a user is leaving, an insider risk alert fires, or a compromised account or device may have staged data.\n\n## 🔗 Quick links (Microsoft Defender)\n\n- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - pivot on files, devices and users\n- 💻 [Devices](https://security.microsoft.com/machines) - device timeline and isolation\n- ☁️ [Cloud apps](https://security.microsoft.com/cloudapps/app-catalog) - sanctioned and unsanctioned cloud apps\n- 🛡️ [Microsoft Purview](https://purview.microsoft.com) - DLP alerts and insider risk\n\n> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate through the normal IR process."
+                  },
+                  "name": "ir-exfil-about"
+                },
+                {
                   "type": 3,
                   "content": {
                     "version": "KqlItem/1.0",
@@ -1727,6 +1783,13 @@
         "version": "NotebookGroup/1.0",
         "groupType": "editable",
         "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "## 🎯 Why this exists\n\nSOC performance is easy to guess and hard to measure. This tab measures it from the incident queue: how fast incidents are picked up and closed, how much is noise, and where the workload comes from.\n\n- **Speed.** Mean time to acknowledge and resolve, by severity and analyst.\n- **Quality.** True vs. false positive rates and the rules that create the most noise.\n\n## 🔗 Quick links (Microsoft Defender)\n\n- 🚨 [Incidents](https://security.microsoft.com/incidents) - the queue behind these numbers\n- 📁 [Cases](https://security.microsoft.com/cases) - case queue for ongoing investigations\n- 🏆 [Secure score](https://security.microsoft.com/securescore) - posture trend alongside SOC metrics\n\n> ⚠️ **Disclaimer:** These metrics depend on incidents being assigned and classified consistently. They don't replace alert triage."
+            },
+            "name": "kpi-kpi-about"
+          },
           {
             "type": 3,
             "content": {
@@ -1913,6 +1976,13 @@
               "version": "NotebookGroup/1.0",
               "groupType": "editable",
               "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "## 🎯 Why this exists\n\nSome attacker activity never reaches the bar for an alert. The daily hunts check for it every day in one place: MFA spamming, suspicious sign-ins, odd user agents and other low-and-slow signals.\n\n- **Catch what alerts miss.** Behavior that's suspicious in context but too noisy for a detection rule.\n- **Promote what works.** Hunts that stay quiet and accurate can become detection rules.\n\n## 🔗 Quick links (Microsoft Defender)\n\n- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - run and refine hunts\n- 📈 [Threat analytics](https://security.microsoft.com/threatanalytics3) - current campaigns to hunt for\n- 🚨 [Incidents](https://security.microsoft.com/incidents) - open an incident for confirmed findings\n\n> ⚠️ **Disclaimer:** This doesn't replace alert triage. Alerts and incidents should still be investigated through the normal IR process."
+                  },
+                  "name": "hunt-daily-about"
+                },
                 {
                   "type": 3,
                   "content": {
@@ -2141,6 +2211,13 @@
               "version": "NotebookGroup/1.0",
               "groupType": "editable",
               "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "## 🎯 Why this exists\n\nAI tools and autonomous attack agents behave differently from people: machine-speed discovery, scanning and sign-in spraying, plus LLM API traffic from places it shouldn't come from. This tab hunts for both.\n\n- **AI usage.** Which devices and users call LLM APIs, and which ones are unexpected.\n- **AI-driven attacks.** Bursts of recon, scans and sign-ins too fast or too broad for a person.\n\n## 🔗 Quick links (Microsoft Defender)\n\n- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - pivot on devices, IPs and users\n- ☁️ [Cloud apps](https://security.microsoft.com/cloudapps/app-catalog) - AI apps in use and their risk\n- 💻 [Devices](https://security.microsoft.com/machines) - isolate devices running offensive tooling\n\n> ⚠️ **Disclaimer:** This doesn't replace alert triage. Alerts and incidents should still be investigated through the normal IR process."
+                  },
+                  "name": "hunt-ai-about"
+                },
                 {
                   "type": 3,
                   "content": {
@@ -2618,6 +2695,13 @@
         "version": "NotebookGroup/1.0",
         "groupType": "editable",
         "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "## 🎯 Why this exists\n\nThe SIEM is only as good as the data in it, and data costs money. This tab shows what's coming in and what it costs, and whether connectors, agents and rules are healthy, so gaps and cost spikes are caught early.\n\n- **Cost.** Ingestion and retention cost per day, month and table, with spikes flagged and data lake savings estimated.\n- **Health.** Silent sources, late data, failing connectors and failing rules.\n\n## 🔗 Quick links (Azure)\n\n- 💰 [Cost Management](https://portal.azure.com/#view/Microsoft_Azure_CostManagement/Menu/~/overview) - actual Sentinel and Log Analytics spend\n- 🗄️ [Log Analytics workspaces](https://portal.azure.com/#browse/Microsoft.OperationalInsights%2Fworkspaces) - tables, retention and data collection rules\n- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - query any table behind these panels\n\n> ⚠️ **Disclaimer:** Costs are estimates from `Usage` and the prices set in each query. Check Cost Management for the actual bill."
+            },
+            "name": "siem-siem-about"
+          },
           {
             "type": 3,
             "content": {

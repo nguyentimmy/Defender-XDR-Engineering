@@ -9,6 +9,31 @@ Fill in any combination of **Sender**, **Recipient**, **Subject** or **Message I
 
 ---
 
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+```markdown
+## 🎯 Why this exists
+
+Scoping a phishing email means checking delivery, links, attachments, clicks and post-delivery actions across several tables. This workbook answers the scoping questions in one place, by sender, recipient, subject or message ID.
+
+- **Who got it and who clicked.** Recipients ranked by exposure: reached the URL, still in the inbox, removed.
+- **What was in it.** URLs and attachments, including whether an attachment reached a device or ran.
+- **Was it cleaned up.** ZAP and admin removals, and threats still sitting in a mailbox.
+
+Use it when a user reports a phishing email, an MDO alert names a message, or a campaign needs scoping before purging.
+
+## 🔗 Quick links (Microsoft Defender)
+
+- 📧 [Explorer](https://security.microsoft.com/threatexplorerv3) - search and purge email
+- 📨 [Submissions](https://security.microsoft.com/reportsubmission) - user-reported messages
+- 🗃️ [Quarantine](https://security.microsoft.com/quarantine) - quarantined messages
+- 🚫 [Tenant Allow/Block List](https://security.microsoft.com/tenantAllowBlockList) - block senders, URLs and files
+
+> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate through the normal IR process, and use this workbook alongside it for extra context.
+```
+
 ## Why this exists
 
 Email investigations span six tables: `EmailEvents`, `EmailUrlInfo`, `EmailAttachmentInfo`, `UrlClickEvents`, `EmailPostDeliveryEvents` and the device tables for attachments that landed on disk. Threat Explorer covers some of it, but not the device side or a sender's 30-day history.

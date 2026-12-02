@@ -6,6 +6,30 @@ Parameterized Microsoft Sentinel / Defender XDR workbook that pulls every exfilt
 
 ---
 
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+```markdown
+## 🎯 Why this exists
+
+Data leaves through many paths: cloud uploads, USB, email, archive tools, sync clients and DNS. This workbook ranks all of those signals in one risk-scored table, fleet-wide or for one device or user.
+
+- **One view across channels.** Endpoint, network and Microsoft 365 exfil signals side by side.
+- **Volume and timing.** Large or unusual transfers stand out, with who, where and when.
+
+Use it when a user is leaving, an insider risk alert fires, or a compromised account or device may have staged data.
+
+## 🔗 Quick links (Microsoft Defender)
+
+- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - pivot on files, devices and users
+- 💻 [Devices](https://security.microsoft.com/machines) - device timeline and isolation
+- ☁️ [Cloud apps](https://security.microsoft.com/cloudapps/app-catalog) - sanctioned and unsanctioned cloud apps
+- 🛡️ [Microsoft Purview](https://purview.microsoft.com) - DLP alerts and insider risk
+
+> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate through the normal IR process.
+```
+
 ## 🎯 Why this exists
 
 Exfiltration rarely trips a single high-confidence alert. It looks like ordinary work: zipping a folder, syncing to cloud storage, copying to a USB drive, forwarding mail. Hunting it normally means checking endpoint, file, network, email, and SharePoint data separately and stitching the pieces together by hand.

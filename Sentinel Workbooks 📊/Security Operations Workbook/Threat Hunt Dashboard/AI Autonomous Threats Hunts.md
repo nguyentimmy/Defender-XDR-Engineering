@@ -6,6 +6,27 @@ A Microsoft Sentinel workbook that tracks LLM API usage and AI-driven attack act
 
 ---
 
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+```markdown
+## 🎯 Why this exists
+
+AI tools and autonomous attack agents behave differently from people: machine-speed discovery, scanning and sign-in spraying, plus LLM API traffic from places it shouldn't come from. This tab hunts for both.
+
+- **AI usage.** Which devices and users call LLM APIs, and which ones are unexpected.
+- **AI-driven attacks.** Bursts of recon, scans and sign-ins too fast or too broad for a person.
+
+## 🔗 Quick links (Microsoft Defender)
+
+- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - pivot on devices, IPs and users
+- ☁️ [Cloud apps](https://security.microsoft.com/cloudapps/app-catalog) - AI apps in use and their risk
+- 💻 [Devices](https://security.microsoft.com/machines) - isolate devices running offensive tooling
+
+> ⚠️ **Disclaimer:** This doesn't replace alert triage. Alerts and incidents should still be investigated through the normal IR process.
+```
+
 ## 🗂️ Panels
 
 | # | Panel | Visualization | Purpose |
