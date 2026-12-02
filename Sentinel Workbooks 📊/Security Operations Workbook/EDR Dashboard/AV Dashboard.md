@@ -20,6 +20,7 @@ Sentinel workbook for Microsoft Defender antivirus detections, EDR tampering and
 | ⚠️ Scan Failures | Grid | Cancelled and failed scans per device |
 | 📈 Scans Over Time | Time chart | Completed scans per day, quick vs. full |
 | 🧬 Stale Signatures | Grid | Active devices with definitions 3+ days old or failing updates |
+| 🛡️ Likely Passive Mode | Grid | Devices where another AV looks primary and Defender isn't scanning |
 | 🥷 EDR Evasions | Grid | BYOVD drivers, EDR-killer tools, EDR process/service kills, Defender tampering, Safe Mode abuse, log tampering |
 | 💓 Defender Health | Grid | Onboarded devices whose sensor isn't Active (inactive ones ranked by days inactive), plus devices with no sensor at all, with tamper protection state |
 | 🖥️ Device Overview | Tiles | Total, onboarded, not onboarded, active, inactive and impaired devices, and onboarding coverage % |
@@ -479,6 +480,60 @@ Active
 ```
 
 ⚠️ Definition update events aren't reported on every platform. If every device shows **🔴 No update in 14 days**, your tenant doesn't log them; use the signature version query in Advanced Hunting instead.
+
+## 🛡️ Likely Passive Mode
+Grid: Date/Time renderer on `LastDefenderScan` and `LastSeen`
+
+Active, onboarded devices where Defender Antivirus doesn't look like the primary AV. The exact AV mode lives in a TVM table that isn't available in Sentinel, so this panel infers it: another AV or EDR agent running on the device, and no Defender scans in 14 days. Confirm with the AV mode query in Advanced Hunting.
+
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+```kql
+// Time range: Set in query (uses its own lookback)
+let TargetDevice = trim(" ", "{DeviceName}");
+let ThirdPartyAgents = datatable(Process:string, Product:string) [
+    "csfalconservice.exe", "CrowdStrike Falcon", "csfalconcontainer.exe", "CrowdStrike Falcon", "falcon-sensor", "CrowdStrike Falcon",
+    "sentinelagent.exe", "SentinelOne", "sentinelservicehost.exe", "SentinelOne", "sentinel-agent", "SentinelOne",
+    "cb.exe", "Carbon Black", "repmgr.exe", "Carbon Black", "cylancesvc.exe", "Cylance",
+    "sophoshealth.exe", "Sophos", "savservice.exe", "Sophos", "mcshield.exe", "Trellix / McAfee", "mfemms.exe", "Trellix / McAfee",
+    "xagt.exe", "Trellix HX", "ekrn.exe", "ESET", "avp.exe", "Kaspersky", "bdservicehost.exe", "Bitdefender",
+    "ccsvchst.exe", "Symantec", "ntrtscan.exe", "Trend Micro", "tmccsf.exe", "Trend Micro",
+    "minionhost.exe", "Cybereason", "elastic-endpoint.exe", "Elastic", "wrsa.exe", "Webroot"];
+let Active = DeviceInfo
+    | where TimeGenerated > ago(7d)
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | summarize arg_max(TimeGenerated, DeviceName, OnboardingStatus, SensorHealthState, OSPlatform, DeviceType) by DeviceId
+    | where OnboardingStatus == "Onboarded" and SensorHealthState == "Active";
+let Agents = union isfuzzy=true
+        (DeviceNetworkEvents | where TimeGenerated > ago(7d) | project DeviceId, Process = tolower(InitiatingProcessFileName)),
+        (DeviceProcessEvents | where TimeGenerated > ago(7d) | project DeviceId, Process = tolower(FileName))
+    | where Process in ((ThirdPartyAgents | project Process))
+    | distinct DeviceId, Process
+    | lookup kind=inner ThirdPartyAgents on Process
+    | summarize ThirdPartyAV = strcat_array(make_set(Product, 3), ", ") by DeviceId;
+let DefenderAV = DeviceEvents
+    | where TimeGenerated > ago(14d)
+    | where ActionType startswith "Antivirus"
+    | summarize LastDefenderScan = maxif(TimeGenerated, ActionType == "AntivirusScanCompleted"),
+                LastDefenderEvent = max(TimeGenerated) by DeviceId;
+Active
+| lookup kind=leftouter Agents on DeviceId
+| lookup kind=leftouter DefenderAV on DeviceId
+| extend HasThirdParty = isnotempty(ThirdPartyAV), Scanned = isnotnull(LastDefenderScan)
+| where HasThirdParty or not(Scanned)
+| extend Rank = case(HasThirdParty and not(Scanned), 1, not(Scanned), 2, 3)
+| extend Status = case(
+    Rank == 1, "🟠 Likely passive: another AV is running, no Defender scans",
+    Rank == 2, "🟡 No Defender scans and no other AV found: check AV is on",
+    "ℹ️ Another agent is running, but Defender still scans")
+| sort by Rank asc, DeviceName asc
+| project DeviceName, OSPlatform, DeviceType, Status, ThirdPartyAV, LastDefenderScan, LastDefenderEvent, LastSeen = TimeGenerated
+```
+
+**🛠️ Tips**
+- **🟠 Likely passive** is expected when another AV is primary (for example servers running CrowdStrike). Defender still provides EDR in block mode and detections there, so make sure EDR in block mode is on.
+- **🟡** rows are the ones to worry about: no Defender scans and no other AV seen. Check whether AV is disabled or the device needs the full AV mode check.
+- Add any other AV or EDR your environment uses to `ThirdPartyAgents`.
 
 ## 🥷 EDR Evasions
 Grid
