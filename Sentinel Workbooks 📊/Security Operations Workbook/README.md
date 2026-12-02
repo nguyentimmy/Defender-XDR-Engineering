@@ -211,3 +211,13 @@ Every panel lists its time range setting above the query:
 - **Set in query:** the query has its own lookback (baselines, 30–180 day history, cost trends). Leave the panel's time range on **Set in query**, or the picker will cut the lookback short and the numbers will be wrong.
 
 The deployable JSON already sets this for every panel. When building panels by hand, match the setting shown.
+
+---
+
+## 🧾 Standalone KQL
+
+Each dashboard folder has a **Standalone KQL** folder with the same queries, minus the workbook parameters, so they run as-is in **Sentinel Logs** or **Advanced Hunting**:
+- ⏱️ `LookbackWindow` (default 7 days) replaces the TimeRange picker.
+- 🎯 Filters like `TargetDevice` and `TargetUser` start empty (everything); a few are marked **required**.
+
+They're generated from the dashboard pages with `Deploy/build_standalone_kql.py`, so rerun it after changing a dashboard query.
