@@ -97,8 +97,12 @@ def strip_render(q):
 def parse_panels(md_path, page_title):
     text = md_path.read_text(encoding="utf-8").replace("\r\n", "\n")
     panels, heading, section = [], page_title, []
-    in_block, block = False, []
+    in_block, block, in_other = False, [], False
     for line in text.split("\n"):
+        if in_other:
+            if line.strip().startswith("```"):
+                in_other = False
+            continue
         if in_block:
             if line.strip().startswith("```"):
                 q = "\n".join(block)
@@ -115,6 +119,9 @@ def parse_panels(md_path, page_title):
         if line.startswith("```kql"):
             in_block = True
             continue
+        if line.startswith("```"):
+            in_other = True
+            continue
         m = re.match(r"^#{2,3}\s+(.*)$", line)
         if m:
             heading = re.sub(r"^(\W*?)\s*\d+\.\s+", r"\1 ", m.group(1)).strip()
@@ -122,6 +129,13 @@ def parse_panels(md_path, page_title):
         else:
             section.append(line)
     return panels
+
+
+def about_text(md_path):
+    """The markdown block under '## 📝 About Panel', shown as a text panel at the top of the page."""
+    text = md_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    m = re.search(r"^## 📝 About Panel\n.*?```markdown\n(.*?)\n```", text, re.S | re.M)
+    return m.group(1).strip() if m else None
 
 
 def query_item(tab, page, idx, p):
@@ -270,6 +284,9 @@ def build():
             page_items = [query_item(tab, page, i, p) for i, p in enumerate(panels, 1)]
             if rel in PAGE_PARAMS:
                 page_items.insert(0, page_parameters_item(f"{tab}-{page}-params", PAGE_PARAMS[rel]))
+            about = about_text(ROOT / rel)
+            if about:
+                page_items.insert(0, text_item(about, f"{tab}-{page}-about"))
             if len(pages) > 1:
                 tab_items.append(group_item(f"{tab}-{page}-group", page_items, sub_param, page))
             else:

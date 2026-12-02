@@ -26,6 +26,27 @@ Sentinel workbook for Microsoft Defender Attack Surface Reduction (ASR) rules. I
 
 ---
 
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+```markdown
+## 🎯 Why this exists
+
+ASR blocks and audits show what risky behavior is being stopped, or would be. This tab shows which rules fire most, on which devices, so rules can be tuned before moving from audit to block.
+
+- **See what's being blocked.** Events by rule, device, process and file.
+- **Tune safely.** Audit hits show what *would* be blocked, so exclusions can be added before enforcing.
+
+## 🔗 Quick links (Microsoft Defender)
+
+- 🛡️ [ASR detections](https://security.microsoft.com/asr?viewid=detections) - blocked and audited events
+- ⚙️ [ASR configuration](https://security.microsoft.com/asr?viewid=configuration) - rule mode for each device
+- 📄 [Endpoint security policies](https://security.microsoft.com/policy-inventory) - ASR policies and exclusions
+
+> ⚠️ **Disclaimer:** Make ASR changes in policy, not per device. Test in audit before switching to block.
+```
+
 ## 🛡️ ASR Detections
 Grid. Thresholds on `Severity` (High red, Medium orange, Low yellow), Bar renderer on `Hits`.
 

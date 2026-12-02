@@ -6,6 +6,34 @@ Parameterized Microsoft Sentinel / Defender XDR workbook that pulls every suspic
 
 ---
 
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+```markdown
+## 🎯 Why this exists
+
+Working a suspect device normally means opening a dozen separate queries across process, registry, file, network, and logon telemetry, then lining up timestamps by hand and deciding which hits matter. During an active incident, that setup work is the bottleneck, not the analysis.
+
+This workbook collapses all of it into a single view:
+
+- **Catches the noisier activity that may go undetected.** Many of these signals never reach the bar for an alert on their own: recon commands, LOLBin use, account changes, downloads to temp folders. Here they show up together, so the pattern becomes obvious.
+- **One view instead of many alerts.** Rather than clicking through separate alerts and log tables, you get one chronological, risk-ranked table that is easier to read and faster to act on.
+- **Export-ready.** Results can be exported (CSV or Excel) straight from the workbook, so the timeline drops directly into an IR report or ticket.
+
+Use it when a device surfaces in an alert, appears on the endpoint dashboard, belongs to a user under investigation, or was targeted and you need to know whether the attack got in.
+
+## 🔗 Quick links (Microsoft Defender)
+
+- 📁 [Cases](https://security.microsoft.com/cases) - case queue for ongoing investigations
+- 🚨 [Incidents](https://security.microsoft.com/incidents) - correlated incidents to triage
+- ⚠️ [Alerts](https://security.microsoft.com/alerts) - individual alerts across Defender and Sentinel
+- 💻 [Devices](https://security.microsoft.com/machines) - device inventory to isolate, scan, or collect an investigation package
+- ⚙️ [Action center](https://security.microsoft.com/action-center) - pending and completed remediation actions (AIR)
+
+> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate alerts and incidents through the normal IR process, and use this workbook alongside it for extra context.
+```
+
 ## 🎯 Why this exists
 
 Working a suspect device normally means opening a dozen separate queries across process, registry, file, network, and logon telemetry, then lining up timestamps by hand and deciding which hits matter. During an active incident, that setup work is the bottleneck, not the analysis.

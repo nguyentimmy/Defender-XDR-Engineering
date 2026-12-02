@@ -29,6 +29,28 @@ Sentinel workbook for Microsoft Defender antivirus detections, EDR tampering and
 
 ---
 
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+```markdown
+## 🎯 Why this exists
+
+Antivirus detections are spread across alerts, device timelines and reports. This tab puts them in one view so infected devices, repeat threats and protection gaps stand out quickly.
+
+- **See what's being caught.** Detections ranked by device, user and threat, with remediation status.
+- **Catch protection gaps.** Devices with AV off, outdated signatures, missed scans or tamper protection off.
+
+## 🔗 Quick links (Microsoft Defender)
+
+- 💊 [Device health](https://security.microsoft.com/devicehealth) - AV mode, engine and signature versions
+- ⚠️ [Alerts](https://security.microsoft.com/alerts) - antivirus alerts to triage
+- 💻 [Devices](https://security.microsoft.com/machines) - isolate, scan or collect an investigation package
+- 📋 [Action center](https://security.microsoft.com/action-center/history) - quarantined files and remediation history
+
+> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate through the normal IR process.
+```
+
 ## 🛡️ Antivirus Detections
 Grid
 
