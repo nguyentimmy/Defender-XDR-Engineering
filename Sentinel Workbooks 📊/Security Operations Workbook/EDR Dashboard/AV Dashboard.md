@@ -15,6 +15,11 @@ Sentinel workbook for Microsoft Defender antivirus detections, EDR tampering and
 | 🧬 Top Detected Threats | Grid | Top 10 threats with device count, remediation and first/last seen |
 | 🤖 AIR Activity | Grid | Every entity AIR gave a verdict on or remediated, across all alert sources, with status |
 | 🥧 AIR Remediation Status | Pie chart | AIR entities grouped by remediation status |
+| 🔍 Scan Coverage | Tiles | Active devices, scanned in 7 days, full scan in 30 days, no scan, failed scans, coverage % |
+| 🚫 Devices Not Scanned | Grid | Active devices with no completed scan in 7+ days, worst first |
+| ⚠️ Scan Failures | Grid | Cancelled and failed scans per device |
+| 📈 Scans Over Time | Time chart | Completed scans per day, quick vs. full |
+| 🧬 Stale Signatures | Grid | Active devices with definitions 3+ days old or failing updates |
 | 🥷 EDR Evasions | Grid | BYOVD drivers, EDR-killer tools, EDR process/service kills, Defender tampering, Safe Mode abuse, log tampering |
 | 💓 Defender Health | Grid | Onboarded devices whose sensor isn't Active (inactive ones ranked by days inactive), plus devices with no sensor at all, with tamper protection state |
 | 🖥️ Device Overview | Tiles | Total, onboarded, not onboarded, active, inactive and impaired devices, and onboarding coverage % |
@@ -311,6 +316,169 @@ AirEvidence
     "🟢 Remediated")
 | summarize Entities = count() by Status
 ```
+
+## 🔍 Scan Coverage
+Tiles: Title = `Metric`, Left = `Value`
+
+Active, onboarded devices against completed Defender Antivirus scans. **Coverage %** is the share of active devices with a completed scan in the last 7 days.
+
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+```kql
+// Time range: Set in query (uses its own lookback)
+let TargetDevice = trim(" ", "{DeviceName}");
+let Active = DeviceInfo
+    | where TimeGenerated > ago(7d)
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | summarize arg_max(TimeGenerated, DeviceName, OnboardingStatus, SensorHealthState, OSPlatform) by DeviceId
+    | where OnboardingStatus == "Onboarded" and SensorHealthState == "Active";
+let Scans = DeviceEvents
+    | where TimeGenerated > ago(30d)
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | where ActionType in ("AntivirusScanCompleted", "AntivirusScanCancelled", "AntivirusScanFailed")
+    | extend AF = parse_json(AdditionalFields)
+    | extend ScanType = case(tostring(AF.ScanParametersIndex) == "2" or tostring(AF) has "Full", "Full",
+                             tostring(AF.ScanParametersIndex) == "1" or tostring(AF) has "Quick", "Quick", "Other")
+    | summarize LastScan = maxif(TimeGenerated, ActionType == "AntivirusScanCompleted"),
+                LastScanType = take_anyif(ScanType, ActionType == "AntivirusScanCompleted"),
+                LastFull = maxif(TimeGenerated, ActionType == "AntivirusScanCompleted" and ScanType == "Full"),
+                FailedScans = countif(ActionType != "AntivirusScanCompleted")
+             by DeviceId;
+Active
+| lookup kind=leftouter Scans on DeviceId
+| summarize ActiveDevices = count(), Scanned7d = countif(LastScan > ago(7d)), Full30d = countif(isnotnull(LastFull)),
+            NoScan30d = countif(isnull(LastScan)), WithFailures = countif(FailedScans > 0)
+| extend Coverage = round(100.0 * Scanned7d / max_of(ActiveDevices, 1), 1)
+| project Rows = pack_array(
+    bag_pack("Metric", "🖥️ Active Devices", "Value", tostring(ActiveDevices)),
+    bag_pack("Metric", "✅ Scanned (7d)", "Value", tostring(Scanned7d)),
+    bag_pack("Metric", "🔬 Full Scan (30d)", "Value", tostring(Full30d)),
+    bag_pack("Metric", "🚫 No Scan (30d)", "Value", tostring(NoScan30d)),
+    bag_pack("Metric", "⚠️ Failed or Cancelled Scans", "Value", tostring(WithFailures)),
+    bag_pack("Metric", "📊 Scan Coverage", "Value", strcat(Coverage, "%")))
+| mv-expand Rows
+| project Metric = tostring(Rows.Metric), Value = tostring(Rows.Value)
+```
+
+## 🚫 Devices Not Scanned
+Grid: Date/Time renderer on `LastScan`, `LastFull` and `LastSeen`
+
+Active, onboarded devices with no completed scan in the last 7 days, worst first. Devices in **passive mode** (another AV is primary) don't run Defender scans and show up here; check them with the AV mode query in Advanced Hunting.
+
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+```kql
+// Time range: Set in query (uses its own lookback)
+let TargetDevice = trim(" ", "{DeviceName}");
+let Active = DeviceInfo
+    | where TimeGenerated > ago(7d)
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | summarize arg_max(TimeGenerated, DeviceName, OnboardingStatus, SensorHealthState, OSPlatform) by DeviceId
+    | where OnboardingStatus == "Onboarded" and SensorHealthState == "Active";
+let Scans = DeviceEvents
+    | where TimeGenerated > ago(30d)
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | where ActionType in ("AntivirusScanCompleted", "AntivirusScanCancelled", "AntivirusScanFailed")
+    | extend AF = parse_json(AdditionalFields)
+    | extend ScanType = case(tostring(AF.ScanParametersIndex) == "2" or tostring(AF) has "Full", "Full",
+                             tostring(AF.ScanParametersIndex) == "1" or tostring(AF) has "Quick", "Quick", "Other")
+    | summarize LastScan = maxif(TimeGenerated, ActionType == "AntivirusScanCompleted"),
+                LastScanType = take_anyif(ScanType, ActionType == "AntivirusScanCompleted"),
+                LastFull = maxif(TimeGenerated, ActionType == "AntivirusScanCompleted" and ScanType == "Full"),
+                FailedScans = countif(ActionType != "AntivirusScanCompleted")
+             by DeviceId;
+Active
+| lookup kind=leftouter Scans on DeviceId
+| where isnull(LastScan) or LastScan < ago(7d)
+| extend DaysSinceScan = iff(isnull(LastScan), long(null), datetime_diff("day", now(), LastScan))
+| extend Rank = case(isnull(LastScan), 1, DaysSinceScan >= 14, 2, 3)
+| extend Status = case(Rank == 1, "🔴 No scan in 30 days", Rank == 2, "🟠 14+ days", "🟡 7+ days")
+| sort by Rank asc, DaysSinceScan desc
+| project DeviceName, OSPlatform, Status, DaysSinceScan, LastScan, LastScanType, LastFull,
+          FailedScans = coalesce(FailedScans, 0), LastSeen = TimeGenerated
+```
+
+## ⚠️ Scan Failures
+Grid: Date/Time renderer on `LastSeen`
+
+Cancelled and failed scans per device. Repeated cancellations usually mean a user or a maintenance window stopping scheduled scans; failures point to a broken engine or a scan exclusion problem.
+
+⏱️ **Time range:** TimeRange parameter.
+
+```kql
+// Time range: TimeRange parameter
+let TargetDevice = trim(" ", "{DeviceName}");
+DeviceEvents
+| where TimeGenerated {TimeRange}
+| where isempty(TargetDevice) or DeviceName has TargetDevice
+| where ActionType in ("AntivirusScanCancelled", "AntivirusScanFailed")
+| extend AF = parse_json(AdditionalFields)
+| extend ScanType = case(tostring(AF.ScanParametersIndex) == "2" or tostring(AF) has "Full", "Full",
+                         tostring(AF.ScanParametersIndex) == "1" or tostring(AF) has "Quick", "Quick", "Other")
+| summarize Count = count(), LastSeen = max(TimeGenerated), ScanTypes = make_set(ScanType, 3),
+            Detail = take_any(substring(AdditionalFields, 0, 300))
+         by DeviceName, Result = iff(ActionType == "AntivirusScanFailed", "🔴 Failed", "🟡 Cancelled")
+| sort by Result asc, Count desc
+```
+
+## 📈 Scans Over Time
+Time chart
+
+Completed scans per day, quick vs. full. A sudden drop usually means a scheduled scan policy stopped applying.
+
+⏱️ **Time range:** TimeRange parameter.
+
+```kql
+// Time range: TimeRange parameter
+let TargetDevice = trim(" ", "{DeviceName}");
+DeviceEvents
+| where TimeGenerated {TimeRange}
+| where isempty(TargetDevice) or DeviceName has TargetDevice
+| where ActionType == "AntivirusScanCompleted"
+| extend AF = parse_json(AdditionalFields)
+| extend ScanType = case(tostring(AF.ScanParametersIndex) == "2" or tostring(AF) has "Full", "Full",
+                         tostring(AF.ScanParametersIndex) == "1" or tostring(AF) has "Quick", "Quick", "Other")
+| summarize Scans = count() by bin(TimeGenerated, 1d), ScanType
+| render timechart
+```
+
+## 🧬 Stale Signatures
+Grid: Date/Time renderer on `LastUpdate` and `LastFailure`
+
+Active, onboarded devices whose antivirus definitions haven't updated in 3+ days, or whose updates are failing. Stale signatures make every scan less useful.
+
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+```kql
+// Time range: Set in query (uses its own lookback)
+let TargetDevice = trim(" ", "{DeviceName}");
+let Active = DeviceInfo
+    | where TimeGenerated > ago(7d)
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | summarize arg_max(TimeGenerated, DeviceName, OnboardingStatus, SensorHealthState, OSPlatform) by DeviceId
+    | where OnboardingStatus == "Onboarded" and SensorHealthState == "Active";
+let Updates = DeviceEvents
+    | where TimeGenerated > ago(14d)
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | where ActionType in ("AntivirusDefinitionsUpdated", "AntivirusDefinitionsUpdateFailed")
+    | summarize LastUpdate = maxif(TimeGenerated, ActionType == "AntivirusDefinitionsUpdated"),
+                LastFailure = maxif(TimeGenerated, ActionType == "AntivirusDefinitionsUpdateFailed"),
+                Failures = countif(ActionType == "AntivirusDefinitionsUpdateFailed"),
+                FailureDetail = take_anyif(substring(AdditionalFields, 0, 300), ActionType == "AntivirusDefinitionsUpdateFailed")
+             by DeviceId;
+Active
+| lookup kind=leftouter Updates on DeviceId
+| extend DaysSinceUpdate = iff(isnull(LastUpdate), long(null), datetime_diff("day", now(), LastUpdate)),
+         Failures = coalesce(Failures, 0)
+| where isnull(LastUpdate) or DaysSinceUpdate >= 3 or Failures > 0
+| extend Rank = case(isnull(LastUpdate), 1, DaysSinceUpdate >= 7, 2, Failures > 0 and LastFailure > LastUpdate, 3, 4)
+| extend Status = case(Rank == 1, "🔴 No update in 14 days", Rank == 2, "🟠 7+ days old",
+                       Rank == 3, "🟡 Latest update failed", "🟡 3+ days old")
+| sort by Rank asc, DaysSinceUpdate desc
+| project DeviceName, OSPlatform, Status, DaysSinceUpdate, LastUpdate, Failures, LastFailure, FailureDetail
+```
+
+⚠️ Definition update events aren't reported on every platform. If every device shows **🔴 No update in 14 days**, your tenant doesn't log them; use the signature version query in Advanced Hunting instead.
 
 ## 🥷 EDR Evasions
 Grid

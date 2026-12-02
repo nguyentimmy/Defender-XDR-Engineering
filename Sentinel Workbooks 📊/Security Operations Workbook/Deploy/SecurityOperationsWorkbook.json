@@ -743,6 +743,97 @@
                   "type": 3,
                   "content": {
                     "version": "KqlItem/1.0",
+                    "query": "// Time range: Set in query (uses its own lookback)\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet Active = DeviceInfo\n    | where TimeGenerated > ago(7d)\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | summarize arg_max(TimeGenerated, DeviceName, OnboardingStatus, SensorHealthState, OSPlatform) by DeviceId\n    | where OnboardingStatus == \"Onboarded\" and SensorHealthState == \"Active\";\nlet Scans = DeviceEvents\n    | where TimeGenerated > ago(30d)\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType in (\"AntivirusScanCompleted\", \"AntivirusScanCancelled\", \"AntivirusScanFailed\")\n    | extend AF = parse_json(AdditionalFields)\n    | extend ScanType = case(tostring(AF.ScanParametersIndex) == \"2\" or tostring(AF) has \"Full\", \"Full\",\n                             tostring(AF.ScanParametersIndex) == \"1\" or tostring(AF) has \"Quick\", \"Quick\", \"Other\")\n    | summarize LastScan = maxif(TimeGenerated, ActionType == \"AntivirusScanCompleted\"),\n                LastScanType = take_anyif(ScanType, ActionType == \"AntivirusScanCompleted\"),\n                LastFull = maxif(TimeGenerated, ActionType == \"AntivirusScanCompleted\" and ScanType == \"Full\"),\n                FailedScans = countif(ActionType != \"AntivirusScanCompleted\")\n             by DeviceId;\nActive\n| lookup kind=leftouter Scans on DeviceId\n| summarize ActiveDevices = count(), Scanned7d = countif(LastScan > ago(7d)), Full30d = countif(isnotnull(LastFull)),\n            NoScan30d = countif(isnull(LastScan)), WithFailures = countif(FailedScans > 0)\n| extend Coverage = round(100.0 * Scanned7d / max_of(ActiveDevices, 1), 1)\n| project Rows = pack_array(\n    bag_pack(\"Metric\", \"🖥️ Active Devices\", \"Value\", tostring(ActiveDevices)),\n    bag_pack(\"Metric\", \"✅ Scanned (7d)\", \"Value\", tostring(Scanned7d)),\n    bag_pack(\"Metric\", \"🔬 Full Scan (30d)\", \"Value\", tostring(Full30d)),\n    bag_pack(\"Metric\", \"🚫 No Scan (30d)\", \"Value\", tostring(NoScan30d)),\n    bag_pack(\"Metric\", \"⚠️ Failed or Cancelled Scans\", \"Value\", tostring(WithFailures)),\n    bag_pack(\"Metric\", \"📊 Scan Coverage\", \"Value\", strcat(Coverage, \"%\")))\n| mv-expand Rows\n| project Metric = tostring(Rows.Metric), Value = tostring(Rows.Value)",
+                    "size": 1,
+                    "title": "🔍 Scan Coverage",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "tiles",
+                    "tileSettings": {
+                      "titleContent": {
+                        "columnMatch": "Metric",
+                        "formatter": 1
+                      },
+                      "leftContent": {
+                        "columnMatch": "Value",
+                        "formatter": 1
+                      },
+                      "showBorder": true
+                    }
+                  },
+                  "name": "edr-av-08"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: Set in query (uses its own lookback)\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet Active = DeviceInfo\n    | where TimeGenerated > ago(7d)\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | summarize arg_max(TimeGenerated, DeviceName, OnboardingStatus, SensorHealthState, OSPlatform) by DeviceId\n    | where OnboardingStatus == \"Onboarded\" and SensorHealthState == \"Active\";\nlet Scans = DeviceEvents\n    | where TimeGenerated > ago(30d)\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType in (\"AntivirusScanCompleted\", \"AntivirusScanCancelled\", \"AntivirusScanFailed\")\n    | extend AF = parse_json(AdditionalFields)\n    | extend ScanType = case(tostring(AF.ScanParametersIndex) == \"2\" or tostring(AF) has \"Full\", \"Full\",\n                             tostring(AF.ScanParametersIndex) == \"1\" or tostring(AF) has \"Quick\", \"Quick\", \"Other\")\n    | summarize LastScan = maxif(TimeGenerated, ActionType == \"AntivirusScanCompleted\"),\n                LastScanType = take_anyif(ScanType, ActionType == \"AntivirusScanCompleted\"),\n                LastFull = maxif(TimeGenerated, ActionType == \"AntivirusScanCompleted\" and ScanType == \"Full\"),\n                FailedScans = countif(ActionType != \"AntivirusScanCompleted\")\n             by DeviceId;\nActive\n| lookup kind=leftouter Scans on DeviceId\n| where isnull(LastScan) or LastScan < ago(7d)\n| extend DaysSinceScan = iff(isnull(LastScan), long(null), datetime_diff(\"day\", now(), LastScan))\n| extend Rank = case(isnull(LastScan), 1, DaysSinceScan >= 14, 2, 3)\n| extend Status = case(Rank == 1, \"🔴 No scan in 30 days\", Rank == 2, \"🟠 14+ days\", \"🟡 7+ days\")\n| sort by Rank asc, DaysSinceScan desc\n| project DeviceName, OSPlatform, Status, DaysSinceScan, LastScan, LastScanType, LastFull,\n          FailedScans = coalesce(FailedScans, 0), LastSeen = TimeGenerated",
+                    "size": 0,
+                    "title": "🚫 Devices Not Scanned",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "table",
+                    "gridSettings": {
+                      "filter": true,
+                      "rowLimit": 1000
+                    }
+                  },
+                  "name": "edr-av-09"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nDeviceEvents\n| where TimeGenerated {TimeRange}\n| where isempty(TargetDevice) or DeviceName has TargetDevice\n| where ActionType in (\"AntivirusScanCancelled\", \"AntivirusScanFailed\")\n| extend AF = parse_json(AdditionalFields)\n| extend ScanType = case(tostring(AF.ScanParametersIndex) == \"2\" or tostring(AF) has \"Full\", \"Full\",\n                         tostring(AF.ScanParametersIndex) == \"1\" or tostring(AF) has \"Quick\", \"Quick\", \"Other\")\n| summarize Count = count(), LastSeen = max(TimeGenerated), ScanTypes = make_set(ScanType, 3),\n            Detail = take_any(substring(AdditionalFields, 0, 300))\n         by DeviceName, Result = iff(ActionType == \"AntivirusScanFailed\", \"🔴 Failed\", \"🟡 Cancelled\")\n| sort by Result asc, Count desc",
+                    "size": 0,
+                    "title": "⚠️ Scan Failures",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "table",
+                    "timeContextFromParameter": "TimeRange",
+                    "gridSettings": {
+                      "filter": true,
+                      "rowLimit": 1000
+                    }
+                  },
+                  "name": "edr-av-10"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nDeviceEvents\n| where TimeGenerated {TimeRange}\n| where isempty(TargetDevice) or DeviceName has TargetDevice\n| where ActionType == \"AntivirusScanCompleted\"\n| extend AF = parse_json(AdditionalFields)\n| extend ScanType = case(tostring(AF.ScanParametersIndex) == \"2\" or tostring(AF) has \"Full\", \"Full\",\n                         tostring(AF.ScanParametersIndex) == \"1\" or tostring(AF) has \"Quick\", \"Quick\", \"Other\")\n| summarize Scans = count() by bin(TimeGenerated, 1d), ScanType",
+                    "size": 1,
+                    "title": "📈 Scans Over Time",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "timechart",
+                    "timeContextFromParameter": "TimeRange"
+                  },
+                  "name": "edr-av-11",
+                  "customWidth": "50"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: Set in query (uses its own lookback)\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet Active = DeviceInfo\n    | where TimeGenerated > ago(7d)\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | summarize arg_max(TimeGenerated, DeviceName, OnboardingStatus, SensorHealthState, OSPlatform) by DeviceId\n    | where OnboardingStatus == \"Onboarded\" and SensorHealthState == \"Active\";\nlet Updates = DeviceEvents\n    | where TimeGenerated > ago(14d)\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType in (\"AntivirusDefinitionsUpdated\", \"AntivirusDefinitionsUpdateFailed\")\n    | summarize LastUpdate = maxif(TimeGenerated, ActionType == \"AntivirusDefinitionsUpdated\"),\n                LastFailure = maxif(TimeGenerated, ActionType == \"AntivirusDefinitionsUpdateFailed\"),\n                Failures = countif(ActionType == \"AntivirusDefinitionsUpdateFailed\"),\n                FailureDetail = take_anyif(substring(AdditionalFields, 0, 300), ActionType == \"AntivirusDefinitionsUpdateFailed\")\n             by DeviceId;\nActive\n| lookup kind=leftouter Updates on DeviceId\n| extend DaysSinceUpdate = iff(isnull(LastUpdate), long(null), datetime_diff(\"day\", now(), LastUpdate)),\n         Failures = coalesce(Failures, 0)\n| where isnull(LastUpdate) or DaysSinceUpdate >= 3 or Failures > 0\n| extend Rank = case(isnull(LastUpdate), 1, DaysSinceUpdate >= 7, 2, Failures > 0 and LastFailure > LastUpdate, 3, 4)\n| extend Status = case(Rank == 1, \"🔴 No update in 14 days\", Rank == 2, \"🟠 7+ days old\",\n                       Rank == 3, \"🟡 Latest update failed\", \"🟡 3+ days old\")\n| sort by Rank asc, DaysSinceUpdate desc\n| project DeviceName, OSPlatform, Status, DaysSinceUpdate, LastUpdate, Failures, LastFailure, FailureDetail",
+                    "size": 0,
+                    "title": "🧬 Stale Signatures",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "table",
+                    "gridSettings": {
+                      "filter": true,
+                      "rowLimit": 1000
+                    }
+                  },
+                  "name": "edr-av-12"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
                     "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet EdrProcesses = dynamic([\n    \"MsMpEng.exe\", \"MsSense.exe\", \"SenseIR.exe\", \"SenseCncProxy.exe\",\n    \"CSFalconService.exe\", \"CSFalconContainer.exe\",\n    \"SentinelAgent.exe\", \"SentinelServiceHost.exe\", \"SentinelStaticEngine.exe\",\n    \"cb.exe\", \"RepMgr.exe\", \"RepUx.exe\", \"CylanceSvc.exe\",\n    \"SophosHealth.exe\", \"SAVService.exe\", \"McShield.exe\", \"mfemms.exe\",\n    \"ccSvcHst.exe\", \"SmcGui.exe\", \"xagt.exe\", \"TmCCSF.exe\", \"elastic-agent.exe\"\n]);\nlet EdrServices = dynamic([\n    \"WinDefend\", \"Sense\", \"WdNisSvc\", \"SecurityHealthService\", \"wscsvc\",\n    \"CSFalconService\", \"SentinelAgent\", \"CbDefense\", \"CylanceSvc\",\n    \"SAVService\", \"McAfeeFramework\", \"SepMasterService\", \"xagt\"\n]);\nlet VulnerableDrivers = dynamic([\n    \"rtcore64.sys\", \"rtkvhd64.sys\", \"gdrv.sys\", \"iqvw64e.sys\", \"dbutil_2_3.sys\",\n    \"mhyprot2.sys\", \"procexp152.sys\", \"aswarpot.sys\", \"truesight.sys\",\n    \"viragt64.sys\", \"kprocesshacker.sys\", \"gmer64.sys\", \"nvflash.sys\",\n    \"elrawdsk.sys\", \"atillk64.sys\", \"speedfan.sys\", \"winio64.sys\"\n]);\nlet EdrKillerTools = dynamic([\n    \"aukill.exe\", \"terminator.exe\", \"edrkillshifter.exe\", \"edrsilencer.exe\",\n    \"backstab.exe\", \"edrsandblast.exe\", \"gmer.exe\", \"processhacker.exe\",\n    \"pchunter64.exe\", \"kdu.exe\", \"spyboy.exe\", \"zam64.sys\"\n]);\nunion isfuzzy=true\n// 1. BYOVD - vulnerable signed driver loaded\n(\n    DeviceImageLoadEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where FileName has_any (VulnerableDrivers)\n    | extend Technique = \"🔴 BYOVD Vulnerable Driver Load\",\n             RiskScore = 9,\n             Detail = substring(strcat(\"Driver: \", FileName, \" | Path: \", FolderPath, \" | By: \", InitiatingProcessFileName), 0, 300)\n    | project TimeGenerated, Technique, RiskScore, DeviceName,\n              AccountName = InitiatingProcessAccountName,\n              ProcessName = InitiatingProcessFileName, Detail\n),\n// 1b. BYOVD - vulnerable driver dropped\n(\n    DeviceFileEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where FileName has_any (VulnerableDrivers)\n    | where ActionType in (\"FileCreated\", \"FileModified\")\n    | extend Technique = \"🔴 BYOVD Vulnerable Driver Dropped\",\n             RiskScore = 9,\n             Detail = substring(strcat(\"Driver: \", FileName, \" | Path: \", FolderPath, \" | By: \", InitiatingProcessFileName), 0, 300)\n    | project TimeGenerated, Technique, RiskScore, DeviceName,\n              AccountName = InitiatingProcessAccountName,\n              ProcessName = InitiatingProcessFileName, Detail\n),\n// 2. EDR-killer tooling\n(\n    DeviceProcessEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | extend CmdArgs = replace_regex(ProcessCommandLine, @'(?i)^\\s*\"?[^\"]*?\\.exe\"?', \"\")\n    | where tolower(FileName) in~ (EdrKillerTools)\n        or (CmdArgs has_any (EdrKillerTools) and CmdArgs has_any (EdrProcesses))\n    | extend Technique = \"🔴 EDR-Killer Tool Execution\",\n             RiskScore = 10,\n             Detail = substring(strcat(FileName, \" | \", CmdArgs, \" | Path: \", FolderPath), 0, 300)\n    | project TimeGenerated, Technique, RiskScore, DeviceName,\n              AccountName, ProcessName = FileName, Detail\n),\n// 3. EDR process termination\n(\n    DeviceProcessEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | extend CmdArgs = replace_regex(ProcessCommandLine, @'(?i)^\\s*\"?[^\"]*?\\.exe\"?', \"\")\n    | where FileName in~ (\"taskkill.exe\", \"tskill.exe\", \"wmic.exe\", \"powershell.exe\", \"pwsh.exe\", \"pskill.exe\", \"pskill64.exe\")\n    | where CmdArgs has_any (EdrProcesses)\n    | where CmdArgs has_any (\"/f\", \"/im\", \"/pid\", \"Stop-Process\", \"kill\", \"terminate\", \"-Force\")\n    | extend Technique = \"🔴 EDR Process Termination\",\n             RiskScore = 9,\n             Detail = substring(strcat(FileName, \" | \", CmdArgs), 0, 300)\n    | project TimeGenerated, Technique, RiskScore, DeviceName,\n              AccountName, ProcessName = FileName, Detail\n),\n// 4. EDR service stop / disable\n(\n    DeviceProcessEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | extend CmdArgs = replace_regex(ProcessCommandLine, @'(?i)^\\s*\"?[^\"]*?\\.exe\"?', \"\")\n    | where FileName in~ (\"sc.exe\", \"net.exe\", \"net1.exe\", \"powershell.exe\", \"pwsh.exe\", \"reg.exe\")\n    | where CmdArgs has_any (EdrServices)\n    | where CmdArgs has_any (\"stop\", \"delete\", \"disabled\", \"start= disabled\", \"Stop-Service\", \"Set-Service\", \"config\", \"Remove-Service\")\n    | extend Technique = \"🔴 EDR Service Stop / Disable\",\n             RiskScore = 9,\n             Detail = substring(strcat(FileName, \" | \", CmdArgs), 0, 300)\n    | project TimeGenerated, Technique, RiskScore, DeviceName,\n              AccountName, ProcessName = FileName, Detail\n),\n// 5. Defender tampering\n(\n    DeviceProcessEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | extend CmdArgs = replace_regex(ProcessCommandLine, @'(?i)^\\s*\"?[^\"]*?\\.exe\"?', \"\")\n    | where CmdArgs has_any (\n        \"DisableRealtimeMonitoring\", \"DisableBehaviorMonitoring\",\n        \"DisableIOAVProtection\", \"DisableScriptScanning\",\n        \"DisableArchiveScanning\", \"DisableBlockAtFirstSeen\",\n        \"DisableAntiSpyware\", \"DisableAntiVirus\",\n        \"TamperProtection\", \"MpEnablePus\",\n        \"Add-MpPreference -ExclusionPath\", \"Add-MpPreference -ExclusionProcess\",\n        \"Add-MpPreference -ExclusionExtension\",\n        \"AmsiScanBuffer\", \"amsiInitFailed\", \"AmsiUtils\"\n    )\n    | extend IsExclusion = CmdArgs has \"ExclusionPath\" or CmdArgs has \"ExclusionProcess\" or CmdArgs has \"ExclusionExtension\"\n    | extend Technique = iff(IsExclusion, \"🟠 Defender Exclusion Added\", \"🔴 Defender Protection Disabled\"),\n             RiskScore = iff(IsExclusion, 7, 9),\n             Detail = substring(strcat(FileName, \" | \", CmdArgs), 0, 300)\n    | project TimeGenerated, Technique, RiskScore, DeviceName,\n              AccountName, ProcessName = FileName, Detail\n),\n// 6. Safe Mode abuse\n(\n    DeviceProcessEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | extend CmdArgs = replace_regex(ProcessCommandLine, @'(?i)^\\s*\"?[^\"]*?\\.exe\"?', \"\")\n    | where CmdArgs has_any (\"bcdedit\", \"safeboot\", \"bootstatuspolicy\")\n    | where CmdArgs has_any (\"/set\", \"safeboot network\", \"safeboot minimal\", \"-set\")\n    | extend Technique = \"🔴 Safe Mode Boot Configuration\",\n             RiskScore = 9,\n             Detail = substring(strcat(FileName, \" | \", CmdArgs), 0, 300)\n    | project TimeGenerated, Technique, RiskScore, DeviceName,\n              AccountName, ProcessName = FileName, Detail\n),\n// 7. Event log / telemetry tampering\n(\n    DeviceProcessEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | extend CmdArgs = replace_regex(ProcessCommandLine, @'(?i)^\\s*\"?[^\"]*?\\.exe\"?', \"\")\n    | where CmdArgs has_any (\n        \"wevtutil cl\", \"wevtutil sl\", \"Clear-EventLog\", \"Remove-EventLog\",\n        \"auditpol /clear\", \"auditpol /remove\", \"auditpol /set\",\n        \"fsutil usn deletejournal\", \"EtwEventWrite\", \"PatchTraceLogging\"\n    )\n    | extend Technique = \"🔴 Event Log / ETW Tampering\",\n             RiskScore = 9,\n             Detail = substring(strcat(FileName, \" | \", CmdArgs), 0, 300)\n    | project TimeGenerated, Technique, RiskScore, DeviceName,\n              AccountName, ProcessName = FileName, Detail\n),\n// 8. Native Defender tamper events\n(\n    DeviceEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType in (\n        \"AntivirusDisabled\", \"AntivirusConfigurationChange\",\n        \"TamperingAttempt\", \"SecurityLogCleared\",\n        \"AntivirusScanCancelled\", \"AntivirusEmergencyUpdatesInstalled\"\n    )\n    | extend Technique = \"🔴 Native Defender Tamper Event\",\n             RiskScore = 9,\n             Detail = substring(strcat(ActionType, \" | \", tostring(AdditionalFields)), 0, 300)\n    | project TimeGenerated, Technique, RiskScore, DeviceName,\n              AccountName = InitiatingProcessAccountName,\n              ProcessName = InitiatingProcessFileName, Detail\n)\n| extend Severity = case(\n    RiskScore >= 9, \"🔴 Critical\",\n    RiskScore >= 7, \"🟠 High\",\n    \"🟡 Medium\"\n)\n| summarize\n    FirstSeen = min(TimeGenerated),\n    LastSeen = max(TimeGenerated),\n    OccurrenceCount = count(),\n    Details = make_set(Detail, 3)\n    by Technique, Severity, RiskScore, DeviceName, AccountName, ProcessName\n| project\n    FirstSeen,\n    Severity,\n    OccurrenceCount,\n    Technique,\n    DeviceName,\n    AccountName,\n    ProcessName,\n    Details,\n    RiskScore,\n    LastSeen\n| sort by RiskScore desc, OccurrenceCount desc",
                     "size": 0,
                     "title": "🥷 EDR Evasions",
@@ -755,7 +846,7 @@
                       "rowLimit": 1000
                     }
                   },
-                  "name": "edr-av-08"
+                  "name": "edr-av-13"
                 },
                 {
                   "type": 3,
@@ -772,7 +863,7 @@
                       "rowLimit": 1000
                     }
                   },
-                  "name": "edr-av-09"
+                  "name": "edr-av-14"
                 },
                 {
                   "type": 3,
@@ -796,7 +887,7 @@
                       "showBorder": true
                     }
                   },
-                  "name": "edr-av-10"
+                  "name": "edr-av-15"
                 },
                 {
                   "type": 3,
@@ -810,7 +901,7 @@
                     "visualization": "piechart",
                     "timeContextFromParameter": "TimeRange"
                   },
-                  "name": "edr-av-11",
+                  "name": "edr-av-16",
                   "customWidth": "50"
                 },
                 {
@@ -825,7 +916,7 @@
                     "visualization": "piechart",
                     "timeContextFromParameter": "TimeRange"
                   },
-                  "name": "edr-av-12",
+                  "name": "edr-av-17",
                   "customWidth": "50"
                 },
                 {
@@ -839,7 +930,7 @@
                     "resourceType": "microsoft.operationalinsights/workspaces",
                     "visualization": "piechart"
                   },
-                  "name": "edr-av-13",
+                  "name": "edr-av-18",
                   "customWidth": "50"
                 },
                 {
@@ -857,7 +948,7 @@
                       "rowLimit": 1000
                     }
                   },
-                  "name": "edr-av-14"
+                  "name": "edr-av-19"
                 }
               ]
             },
