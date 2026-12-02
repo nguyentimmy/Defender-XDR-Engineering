@@ -1,31 +1,47 @@
-# 🛡️ Detection Engineering & Threat Hunting
+# 🛡️ Microsoft Security Operations Engineering
 
-A library of KQL detection rules, threat hunting queries, Sentinel/Defender workbooks and SOAR playbooks built to detect and respond to real-world attacks in enterprise environments.
+Detection engineering, threat hunting, incident response and SIEM engineering content for **Microsoft Sentinel** and **Microsoft Defender XDR**: KQL detection rules, hunts, a deployable Security Operations workbook and SOAR playbooks, built to detect, investigate and respond to real-world attacks.
 
 ---
 
 ## 🎯 About
 
-Detection engineering and threat hunting content for Microsoft Sentinel and Microsoft Defender XDR, focused on threats actively targeting enterprise environments: identity attacks, EDR evasion, living-off-the-land techniques, data exfiltration, and AI-driven autonomous attacks.
+Everything a SOC needs around the Microsoft stack, in one place:
+
+- **🚨 Detect:** high-fidelity analytics rules for identity, endpoint, cloud and AI-driven attacks
+- **🔍 Hunt:** daily and cloud hunts for activity that's too noisy for an alert
+- **🧭 Investigate:** risk-scored device, user, email and data exfil investigations
+- **🩺 Operate:** EDR posture (AV, ASR, AIR, scan coverage, sensor health), SOC KPIs, SIEM health and cost
+- **🤖 Respond:** Logic App playbooks that contain threats automatically
 
 Everything is built and tested in an Azure homelab (Windows and Linux endpoints onboarded to Defender and Sentinel) against simulated attacker activity before being published.
 
 ---
 
-## 🔍 What's Inside
+## 🗂️ What's Inside
 
-### ⚡ Custom Detection Rules
-> Analytics rules for Sentinel and Defender XDR: high-fidelity detections with tuned false-positive rates, entity mapping and response guidance.
+| Folder | Contents |
+| --- | --- |
+| 🛡️ [MDXDR Detection Rules](MDXDR%20Detection%20Rules%20🛡️/) | Analytics rules, one file per rule, with settings, tuning, response steps and lab tests |
+| 🔍 [MDXDR Threat Hunts](MDXDR%20Threat%20Hunts%20🔍/) | Daily, cloud and threat intelligence hunts |
+| 📊 [Sentinel Workbooks](Sentinel%20Workbooks%20📊/) | The Security Operations workbook: 6 tabs, deployable JSON and standalone KQL |
+| 📚 [Sentinel Playbooks](Sentinel%20Playbooks%20📚/) | SOAR playbooks |
 
-### 🎯 Threat Hunting Queries
-> Proactive queries to hunt for suspicious activity across the environment:
-- **🧱 EDR & Defense Evasion:** BYOVD, ASR bypass, Defender tampering
-- **🔑 Identity Attacks:** password spray, MFA fatigue, impossible travel, risky sign-ins
-- **📤 Data Exfiltration:** sensitive file downloads, mass OneDrive/SharePoint access
-- **🪤 Living-Off-the-Land:** PowerShell abuse, LOLBin misuse, obfuscated commands
-- **🤖 AI & Autonomous Attacks:** LLM API misuse, offensive AI tooling, machine-speed discovery, scanning and sign-in spraying
-- **☁️ Cloud Detection:** stolen AWS keys used at machine speed, permission testing, Key Vault and Graph abuse, Azure capability checks
-- **➕ More**
+### 🚨 Detection Rules
+
+| Set | Covers |
+| --- | --- |
+| **🤖 AI Detection** | LLM-driven offensive agents, offensive AI tooling, machine-speed discovery, scanning and sign-in spraying |
+| **☁️ Cloud Detection** | Stolen AWS keys used at machine speed, instance roles used outside AWS, permission testing, CloudWatch secret searches |
+| **📁 Standard Detection** | Break-glass account use, DCSync, mass file encryption, MFA changes on admins, sensitive config downloads |
+
+### 🔍 Threat Hunts
+
+| Set | Covers |
+| --- | --- |
+| **📅 Daily Hunts** | EDR evasion, LOLBins, MFA spamming, suspicious user agents, web shells, remote access tools, IOC sign-ins and more |
+| **☁️ Cloud Hunts** | AWS permission testing and Cognito abuse, Key Vault bulk reads, app token sprawl, scripted Graph bursts, Azure capability checks |
+| **🧠 Threat Intelligence Hunts** | Hunts driven by current threat intelligence |
 
 ---
 
@@ -35,25 +51,33 @@ Both are needed. They solve different problems.
 
 | | 🚨 Detection Rules | 🔍 Threat Hunts |
 | --- | --- | --- |
-| **Fires as** | Scheduled alert | Workbook query |
+| **Fires as** | Scheduled alert | Workbook or hunting query |
 | **Precision** | High: one match = act | Moderate: needs analyst context |
 | **Purpose** | Catch known-bad patterns automatically | Find what no one has written a signature for yet |
 | **Response** | Immediate, often automated | Review, tune and pivot |
-| **Examples** | Break-glass account use, sign-in from IOC, honeytoken use | Suspicious PowerShell scoring, LOLBin abuse, machine-speed discovery |
+| **Examples** | Break-glass account use, DCSync, stolen AWS keys | Suspicious user agents, LOLBin abuse, Key Vault bulk reads |
 
-- **Detection rules** pinpoint known-bad activity and demand attention the moment they fire.
-- **Threat hunts** surface the noisier activity, finding what automation misses and techniques that slip past existing detections.
+Hunts that stay quiet and accurate get promoted to detection rules.
 
 ---
 
-## 📊 Workbooks & Dashboards
+## 📊 Security Operations Workbook
 
-| Workbook | Purpose | When to use |
-| --- | --- | --- |
-| **🖥️ Security Operations** | Detection Dashboard, EDR Dashboard (AV detections, EDR evasions, Defender health, ASR blocks vs audits), KPI Metrics, Threat Hunting, SIEM Dashboard (ingestion, connector and rule health) and Incident Response Dashboard (risk-scored device, user and data exfil timelines) | Daily/weekly proactive review |
-| **🎯 Threat Hunting** | Daily Hunts for known attacker techniques, plus AI & Autonomous Threats for LLM misuse and machine-speed attacks | Start of shift, proactive hunting |
+One workbook, six tabs, each with an About panel and quick links into the Defender portal:
 
-> ⚠️ Workbooks do not replace alert triage. Alerts and incidents should still be investigated; the workbooks support deeper investigation.
+| Tab | What it covers |
+| --- | --- |
+| **🖥️ Detection** | Alerts and incidents: volume, noise, owner queue and SLAs |
+| **🛡️ EDR** | AV detections, AIR activity, scan coverage, stale signatures, EDR evasions, sensor health, onboarding gaps and ASR |
+| **🔍 Incident Response** | Risk-scored device, user, email and data exfil investigations |
+| **📊 KPI Metrics** | MTTA, MTTR, true/false positive rates and workload |
+| **🎯 Threat Hunt** | Daily hunts and AI autonomous threat hunts |
+| **📡 SIEM** | Ingestion and cost trends, retention and data lake savings, connector, agent and rule health |
+
+- **🚀 Deployable:** one-click ARM deployment or import the JSON
+- **🧾 Standalone KQL:** every panel's query, unparameterized, ready for Logs or Advanced Hunting
+
+> ⚠️ Workbooks don't replace alert triage. Alerts and incidents should still be investigated; the workbooks support deeper investigation.
 
 ---
 
@@ -62,15 +86,15 @@ Both are needed. They solve different problems.
 | Playbook | What it does |
 | --- | --- |
 | **🍯 Honeytoken Isolation** | Contains any device, account or IP that touches a decoy: collects evidence, isolates the device, disables real users and blocks external IPs, with Teams approval for protected assets |
-| **📧 Malicious Sender Blocking** | Blocks malicious senders through the Tenant Allow/Block List using Microsoft Graph |
-| **➕ More coming** | Session revocation, IOC block list management |
+| **➕ Coming** | Malicious sender blocking, session revocation, IOC block list management |
 
 ---
 
 ## 🛠️ Tools & Platforms
 
-- Microsoft Sentinel
+- Microsoft Sentinel and the Sentinel data lake
 - Microsoft Defender XDR (Endpoint, Identity, Office 365, Cloud Apps)
+- Microsoft Entra ID and AWS CloudTrail
 - KQL (Kusto Query Language)
 - Azure Logic Apps and Microsoft Graph API
 
@@ -78,10 +102,11 @@ Both are needed. They solve different problems.
 
 ## 📚 Standards & Conventions
 
-- **🧪 Lab-validated:** every query is tested against simulated activity in the Azure homelab
-- **🎛️ Parameterized:** time range and device/user filters on all workbooks
+- **🧪 Lab-validated:** queries are tested against simulated activity in the Azure homelab
+- **🌐 Universal:** no organization-specific values; retention and similar settings are detected automatically
+- **🎛️ Parameterized:** time range and device/user filters, with the time range setting noted on every panel
 - **🔴 Severity scoring** based on confidence and impact
-- **🔢 Versioned:** workbooks start at 1.0 and increment by 0.5 for new versions
+- **📜 Collapsible queries** so long KQL doesn't take over the page
 
 ---
 
@@ -94,6 +119,7 @@ Both are needed. They solve different problems.
 **🛡️ EDR Dashboard:** antivirus detections, EDR evasions, Defender health with tamper protection, and sensor coverage.
 
 ![EDR Dashboard](images/edr-dashboard.png)
+
 ---
 
 ## ⚠️ Disclaimer
