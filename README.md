@@ -24,7 +24,7 @@ Everything is built and tested in an Azure homelab (Windows and Linux endpoints 
 | --- | --- |
 | 🛡️ [MDXDR Detection Rules](MDXDR%20Detection%20Rules%20🛡️/) | Analytics rules, one file per rule, with settings, tuning, response steps and lab tests |
 | 🔍 [MDXDR Threat Hunts](MDXDR%20Threat%20Hunts%20🔍/) | Daily, cloud and threat intelligence hunts |
-| 📊 [Sentinel Workbooks](Sentinel%20Workbooks%20📊/) | The Security Operations workbook: 6 tabs, deployable JSON and standalone KQL |
+| 📊 [Sentinel Workbooks](Sentinel%20Workbooks%20📊/) | The Security Operations workbook (6 tabs, deployable JSON, standalone KQL) and the Cloud Security workbook (AKS) |
 | 📚 [Sentinel Playbooks](Sentinel%20Playbooks%20📚/) | SOAR playbooks |
 
 ### 🚨 Detection Rules
@@ -76,6 +76,10 @@ One workbook, six tabs, each with an About panel and quick links into the Defend
 
 - **🚀 Deployable:** one-click ARM deployment or import the JSON
 - **🧾 Standalone KQL:** every panel's query, unparameterized, ready for Logs or Advanced Hunting
+
+### ☁️ Cloud Security Workbook
+
+Cloud workload and control-plane security, starting with **☸️ AKS Cluster Security**: risk-scored RBAC changes, secret and config writes, workload deployments and interactive pod access from AKS audit logs.
 
 > ⚠️ Workbooks don't replace alert triage. Alerts and incidents should still be investigated; the workbooks support deeper investigation.
 
