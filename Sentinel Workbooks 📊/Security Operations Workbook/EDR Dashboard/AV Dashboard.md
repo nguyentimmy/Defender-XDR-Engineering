@@ -233,7 +233,7 @@ AlertEvidence
     Rank == 2, "🟡 Pending approval",
     Rank == 3, "🟠 Malicious, no AIR action",
     Rank == 4, "⚪ No AIR action",
-    "🟢 " + Remediation)
+    strcat("🟢 ", Remediation))
 | sort by Rank asc, LastSeen desc
 | project LastSeen, Status, Threat, Severity, FileName, Verdict, Remediation, Devices, DeviceList, Alerts, FolderPath, SHA256
 ```
