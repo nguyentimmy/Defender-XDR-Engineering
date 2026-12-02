@@ -64,6 +64,9 @@ Grid. Only sees cleartext HTTP. Pulls the Tor exit node list live from the Tor P
 
 ⏱️ **Time range:** TimeRange parameter.
 
+<details>
+<summary>📜 Show KQL (98 lines)</summary>
+
 ```kql
 // Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
@@ -165,10 +168,15 @@ DeviceNetworkEvents
 | sort by RiskScore desc, DownloadCount desc
 ```
 
+</details>
+
 ## 🧰 LOLBin Abuse
 Grid. Rows marked 🔴 are the high-confidence techniques.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (133 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -306,10 +314,15 @@ DeviceProcessEvents
 | sort by RiskScore desc, OccurrenceCount desc
 ```
 
+</details>
+
 ## 📂 Remote File Drops
 Grid. More than 4 executables dropped to remote paths by a PsExec-style tool in a 10-minute window.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (87 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -401,10 +414,15 @@ DeviceFileEvents
 | sort by RiskScore desc, FileCount desc
 ```
 
+</details>
+
 ## 🔑 Sensitive Config File Downloads
 Grid. Malicious IPs come from Sentinel TI plus live abuse.ch Feodo, SSLBL and blocklist.de feeds.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (127 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -536,10 +554,15 @@ DeviceNetworkEvents
 | sort by RiskScore desc, LastSeen desc
 ```
 
+</details>
+
 ## 🕸️ Webshell Detection
 Grid. Needs IIS logs (W3CIISLog). The Hostname filter matches the IIS server's `Computer` name.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (64 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -608,10 +631,15 @@ W3CIISLog
 | sort by RiskScore desc, ConnectionCount desc
 ```
 
+</details>
+
 ## 🥷 EDR Evasions
 Grid. `AntivirusScanCancelled` and `AntivirusEmergencyUpdatesInstalled` in section 8 can be noisy; remove them if needed.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (192 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -808,10 +836,15 @@ union isfuzzy=true
 | sort by RiskScore desc, OccurrenceCount desc
 ```
 
+</details>
+
 ## ⚡ Highly Executed PowerShell from External Sources
 Grid. Tune the trusted-domain list to your environment.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (130 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -946,10 +979,15 @@ DeviceProcessEvents
 | sort by RiskScore desc, OccurrenceCount desc
 ```
 
+</details>
+
 ## ⚙️ Rare Process As Service
 Grid. Requires a populated `KnownProcesses` watchlist, or everything `services.exe` spawns will show.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (68 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1022,10 +1060,15 @@ DeviceImageLoadEvents
 | sort by Severity asc, FirstSeen desc
 ```
 
+</details>
+
 ## 🖥️ Unapproved Remote Access Tools
 Grid. TeamViewer and BeyondTrust are excluded as approved; edit the exclusion lists to match your sanctioned tools.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (66 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1096,6 +1139,8 @@ DeviceProcessEvents
 | sort by Severity asc, Executions desc
 ```
 
+</details>
+
 ---
 
 # 👤 User Hunts
@@ -1104,6 +1149,9 @@ DeviceProcessEvents
 Grid. Pulls recent hashes live from abuse.ch MalwareBazaar. Needs the Defender for Office 365 email tables.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (85 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1193,10 +1241,15 @@ MaliciousAttachments
 | sort by RiskScore desc, FirstSeen desc
 ```
 
+</details>
+
 ## 📲 MFA Spamming
 Grid. 5+ denied prompts within 10 minutes. `UserCaved` = the user eventually approved one.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (121 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -1322,10 +1375,15 @@ SigninLogs
 | sort by RiskScore desc, UserCaved desc, FailedAttempts desc
 ```
 
+</details>
+
 ## ☠️ Sign-In From IOC
 Grid. Malicious IPs come from Sentinel TI plus live Feodo C2 and blocklist.de feeds.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (68 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -1397,3 +1455,5 @@ SigninLogs
     RiskLevelDuringSignIn
 | sort by Severity asc, LastSeen desc
 ```
+
+</details>

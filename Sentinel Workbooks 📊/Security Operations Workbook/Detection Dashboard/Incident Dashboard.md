@@ -50,6 +50,9 @@ Tiles. Title: `Metric`, Left: `Value`.
 
 ⏱️ **Time range:** TimeRange parameter.
 
+<details>
+<summary>📜 Show KQL (36 lines)</summary>
+
 ```kql
 // Time range: TimeRange parameter
 let SlaHours = dynamic({"High": 4, "Medium": 24, "Low": 72, "Informational": 168});
@@ -89,10 +92,15 @@ Inc
 | project Metric = tostring(Row.Metric), Value = tostring(Row.Value)
 ```
 
+</details>
+
 ## 📋 Open Incident Queue
 Grid. Sorted by SLA breach, then severity, then oldest first.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (33 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -130,10 +138,15 @@ SecurityIncident
     IncidentUrl
 ```
 
+</details>
+
 ## 🥧 Incidents by Severity
 Pie chart. Series colors: High red, Medium orange, Low yellow, Informational gray.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (10 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -148,10 +161,15 @@ SecurityIncident
 | sort by Incidents desc
 ```
 
+</details>
+
 ## 📂 Incidents by Status
 Pie chart. Colors: New red, Active yellow, Closed green.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (8 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -164,10 +182,15 @@ SecurityIncident
 | summarize Incidents = count() by Status
 ```
 
+</details>
+
 ## 🏷️ Closed by Classification
 Bar chart. Stacked by reason.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (15 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -187,10 +210,15 @@ SecurityIncident
 | sort by Incidents desc
 ```
 
+</details>
+
 ## 🔁 Top 10 Recurring Incidents
 Grid. The incidents that keep coming back. A title with a high false or benign positive share is a tuning candidate.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (22 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -217,10 +245,15 @@ SecurityIncident
 | project Title, Incidents, Open, Severity, TruePositive, BenignOrFalse, NoiseRate, AvgHoursToClose, Products, FirstSeen, LastSeen
 ```
 
+</details>
+
 ## 🎯 Most Involved Entities
 Grid. Hosts, accounts and IPs that appear in the most incidents. An entity in several open incidents is worth one investigation instead of many.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (29 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -254,10 +287,15 @@ Inc
 | top 15 by Incidents desc
 ```
 
+</details>
+
 ## 📈 Incidents Over Time by Severity
 Time chart. Same severity colors as the pie. Change `1d` to `1h` for ranges under about 3 days.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (9 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -270,3 +308,5 @@ SecurityIncident
 | summarize Incidents = count() by bin(CreatedTime, 1d), Severity
 | render timechart
 ```
+
+</details>

@@ -8,6 +8,9 @@
 
 Cloning the ARTEX repo (or a fork), running its install script, or bringing up its containers with Docker Compose. Catches the tool being set up, before it runs.
 
+<details>
+<summary>📜 Show KQL (14 lines)</summary>
+
 ```kql
 let Names = @"(?i)artex|scopeweaver|scopesentry";
 DeviceProcessEvents
@@ -24,6 +27,8 @@ DeviceProcessEvents
 | project Timestamp, DeviceId, DeviceName, ReportId, Signal, AccountName, AccountUpn = InitiatingProcessAccountUpn,
           FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine, FolderPath
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

@@ -58,6 +58,9 @@ General config extensions (`.conf`, `.cfg`, `.ini`, `.config`) are **not** inclu
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (151 lines)</summary>
+
 ```kql
 // ============================================================
 // [DETECTION RULE] Sensitive Credential File Exfil to Malicious IP
@@ -211,6 +214,8 @@ DeviceNetworkEvents
     timestamp
 | sort by ClosestGapSec asc, FirstSeen desc
 ```
+
+</details>
 
 ---
 

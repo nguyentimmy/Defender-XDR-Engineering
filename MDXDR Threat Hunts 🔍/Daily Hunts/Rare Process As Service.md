@@ -10,6 +10,9 @@ Service creation is a durable persistence method that survives reboots and runs 
 
 **Severity:** suspicious path + external network = High. Either alone = Medium.
 
+<details>
+<summary>📜 Show KQL (74 lines)</summary>
+
 ```kql
 // ============================================================
 // Rare Service Processes - services.exe Uncommon Children
@@ -86,3 +89,5 @@ DeviceImageLoadEvents
     ServiceProcessSHA1
 | sort by Severity asc, FirstSeen desc
 ```
+
+</details>

@@ -49,6 +49,9 @@ Grid. Sorted by severity, then newest first.
 
 ⏱️ **Time range:** TimeRange parameter.
 
+<details>
+<summary>📜 Show KQL (47 lines)</summary>
+
 ```kql
 // Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
@@ -99,10 +102,15 @@ SecurityAlert
 | project-away SevOrder
 ```
 
+</details>
+
 ## 🥧 Detection by Severity
 Pie chart. Series colors: High red, Medium orange, Low yellow, Informational gray.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (17 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -124,10 +132,15 @@ A
 | sort by Alerts desc
 ```
 
+</details>
+
 ## 🎯 Detections by Tactic
 Bar chart. Alerts with several tactics count once toward each.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (18 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -150,10 +163,15 @@ A
 | render barchart
 ```
 
+</details>
+
 ## ⚙️ Processes On Device
 Time chart. Top 5 processes by run count, everything else grouped as Other.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (10 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -168,10 +186,15 @@ P
 | render timechart
 ```
 
+</details>
+
 ## 📂 Alert Status
 Pie chart. Colors: New red/orange, InProgress yellow, Resolved green.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (14 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -190,10 +213,15 @@ A
 | summarize Alerts = count() by Status
 ```
 
+</details>
+
 ## 🔟 Top 10 Alert Types
 Grid. Bar renderer on `Count`, Thresholds on `Severity`, Date/Time on `FirstSeen` and `LastSeen`.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (32 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -230,10 +258,15 @@ A
 | project AlertName, Count, Severity, Product, Tactics, Devices, Users, Status, FirstSeen, LastSeen
 ```
 
+</details>
+
 ## 📈 Alerts Over Time by Severity
 Time chart. Same severity colors as the pie. Change `1h` to `1d` for ranges over about 3 days.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (15 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -252,3 +285,5 @@ A
 | summarize Alerts = count() by bin(TimeGenerated, 1h), AlertSeverity
 | render timechart
 ```
+
+</details>

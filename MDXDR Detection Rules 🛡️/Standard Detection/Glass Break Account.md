@@ -55,6 +55,9 @@ To skip the Watchlist, replace the `_GetWatchlist` block with `let BreakGlassAcc
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (174 lines)</summary>
+
 ```kql
 // ============================================================
 // [DETECTION RULE] Break-Glass / Emergency Access Account Usage
@@ -231,6 +234,8 @@ union isfuzzy=true
     IPCustomEntity      = IPAddress
 | sort by TimeGenerated desc
 ```
+
+</details>
 
 ---
 

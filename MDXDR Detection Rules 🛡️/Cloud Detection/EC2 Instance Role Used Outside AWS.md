@@ -8,6 +8,9 @@
 
 An EC2 instance role's session is named after its instance ID (`.../i-0abc123...`). The instance itself always calls AWS from the same address (its public IP, Elastic IP or NAT gateway). When the same role session shows up from a new public address, someone copied the credentials off the instance, usually through SSRF to the metadata service or a compromised host. High when the outside caller reads secrets, parameters or runs commands.
 
+<details>
+<summary>📜 Show KQL (27 lines)</summary>
+
 ```kql
 let YourEgress = dynamic([]);   // NAT gateway and Elastic IP addresses your instances call AWS from
 let Recent = 1h;
@@ -37,6 +40,8 @@ RoleCalls
 | project FirstSeen, Severity, Role, Instance, SourceIpAddress, Calls, SensitiveCalls, Events, UserAgents,
           Account, Region, UserIdentityArn, LastSeen
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

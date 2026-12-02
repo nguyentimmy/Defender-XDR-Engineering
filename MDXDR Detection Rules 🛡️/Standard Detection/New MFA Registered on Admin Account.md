@@ -75,6 +75,9 @@ Base score of 5 for any auth method change on a privileged account, plus weighte
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (210 lines)</summary>
+
 ```kql
 // ============================================================
 // [DETECTION RULE] New MFA Method Registered on Privileged Account
@@ -287,6 +290,8 @@ AuditLogs
     IPCustomEntity        = ActorIP
 | sort by RiskScore desc, TimeGenerated desc
 ```
+
+</details>
 
 ---
 

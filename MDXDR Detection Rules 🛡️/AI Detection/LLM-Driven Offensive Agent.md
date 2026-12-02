@@ -8,6 +8,9 @@
 
 The main signature of an autonomous attack tool like ARTEX running on one of your hosts: a non-browser process calls an LLM API, and the same host runs offensive tooling.
 
+<details>
+<summary>📜 Show KQL (47 lines)</summary>
+
 ```kql
 let Window = 3h;
 let LLMDomains = dynamic([
@@ -57,6 +60,8 @@ LLMHosts
 | project LLMFirstSeen, Severity, DeviceName, Account, LLMCalls, LLMProcesses, LLMDestinations,
           ToolRuns, DistinctTools, ToolsSeen, SampleCmds, LLMLastSeen, ToolLastSeen
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

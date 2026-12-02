@@ -52,6 +52,9 @@ The exit-node list is pulled live from the Tor Project's official bulk list.
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (113 lines)</summary>
+
 ```kql
 // ============================================================
 // HTTP EXECUTABLE DOWNLOADS + TOR TRAFFIC (Cleartext Inspection)
@@ -167,6 +170,8 @@ DeviceNetworkEvents
     HostCustomEntity = DeviceName
 | sort by RiskScore desc, DownloadCount desc
 ```
+
+</details>
 
 ---
 

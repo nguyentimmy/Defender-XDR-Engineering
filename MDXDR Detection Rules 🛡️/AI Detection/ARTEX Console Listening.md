@@ -8,6 +8,9 @@
 
 A process listening on an ARTEX console port (8787, 8788, 8790 or 8890), or the console binary from the backdoored ARTEX container images. Someone running ARTEX inside your network is an authorized tester, an insider or an intruder. This replaces the older GUI listener query, which only checked 8787 and 8788.
 
+<details>
+<summary>📜 Show KQL (18 lines)</summary>
+
 ```kql
 let ConsolePorts = dynamic([8787, 8788, 8790, 8890]);
 let KnownListeners = dynamic(["rserver", "rstudio-server", "rsession"]);   // RStudio Server also uses 8787
@@ -28,6 +31,8 @@ union
                   Process = FileName, Path = FolderPath, CommandLine = ProcessCommandLine,
                   AccountUpn = InitiatingProcessAccountUpn)
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

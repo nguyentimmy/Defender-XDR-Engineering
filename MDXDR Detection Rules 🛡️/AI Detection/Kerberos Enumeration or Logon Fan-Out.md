@@ -8,6 +8,9 @@
 
 From panel 24. One address sends Kerberos requests for many accounts that don't exist or have the wrong password (kerbrute user enumeration or spraying), or logs on over the network to many hosts within 10 minutes (NetExec, Impacket or WinRM fan-out). Cairn's worker image ships kerbrute and NetExec. An address doing both ranks High.
 
+<details>
+<summary>📜 Show KQL (42 lines)</summary>
+
 ```kql
 let Window = 1h;
 let Allowlist = dynamic([]);   // management, backup, monitoring and vulnerability-scanner hosts
@@ -52,6 +55,8 @@ Hits
 | extend Severity = iff(Src in (Both), "High", "Medium")
 | project FirstSeen, Severity, Signal, IPAddress = Src, Account, Events, Targets, Sample, LastSeen
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

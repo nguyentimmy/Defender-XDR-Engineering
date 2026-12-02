@@ -52,6 +52,9 @@ Drop the file/folder thresholds only after tuning — ransomware easily clears 1
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (172 lines)</summary>
+
 ```kql
 // ============================================================
 // MASS FILE ENCRYPTION - Ransomware Detonation in Progress
@@ -226,6 +229,8 @@ union isfuzzy=true
     AccountCustomEntity = Account
 | sort by RiskScore desc, FileCount desc
 ```
+
+</details>
 
 ---
 

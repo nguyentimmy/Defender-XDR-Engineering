@@ -8,6 +8,9 @@
 
 One of your servers opened a connection to the same internet address that was probing your web apps. Agentic frameworks catch reverse shells and out-of-band callbacks on the machine that runs the attack, so a callback to the prober usually means a payload ran. PentAGI's listener ports (TCP 28000 to 29999) are flagged.
 
+<details>
+<summary>📜 Show KQL (39 lines)</summary>
+
 ```kql
 let ProbeWindow = 1d;
 let Allowlist = dynamic([]);   // vulnerability scanners, monitoring, CDN and load balancer IPs
@@ -49,6 +52,8 @@ DeviceNetworkEvents
 | project FirstCallback, Note, DeviceName, Account, RemoteIP, MinutesToCallback, Connections, Ports, Processes, Commands,
           ProbeRequests, AttackRequests, ProbedSites, SampleURLs, FirstProbe
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

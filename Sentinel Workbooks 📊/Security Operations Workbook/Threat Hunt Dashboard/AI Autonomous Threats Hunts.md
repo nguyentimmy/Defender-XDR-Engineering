@@ -67,6 +67,9 @@ Panels 7 to 9, 11 to 13, 22 and 23 cover agents running on the attacker's own in
 
 ⏱️ **Time range:** TimeRange parameter.
 
+<details>
+<summary>📜 Show KQL (46 lines)</summary>
+
 ```kql
 // Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
@@ -116,6 +119,8 @@ union isfuzzy=true
 | project Metric, Value
 ```
 
+</details>
+
 ---
 
 ## 📈 2. LLM API Calls Over Time
@@ -123,6 +128,9 @@ union isfuzzy=true
 **Visualization:** Time chart
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (33 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -160,6 +168,8 @@ DeviceNetworkEvents
 | summarize Calls = count() by Provider, bin(TimeGenerated, {TimeRange:grain})
 ```
 
+</details>
+
 ---
 
 ## ⚠️ 3. Unsanctioned LLM Activity
@@ -169,6 +179,9 @@ DeviceNetworkEvents
 Scripting runtimes and CLI tools calling LLM APIs rank highest, because that's how agents and malware use them.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (37 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -210,6 +223,8 @@ DeviceNetworkEvents
 | project FirstSeen, Severity, Calls, DeviceName, Account, Process, Destinations, CommandLine, LastSeen
 ```
 
+</details>
+
 ---
 
 ## 🤖 4. LLM-Driven Offensive Agent
@@ -219,6 +234,9 @@ DeviceNetworkEvents
 The main signature of an autonomous attack tool: one host makes unsanctioned LLM calls **and** runs offensive tooling. Legitimate activity rarely does both.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (47 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -270,6 +288,8 @@ LLMHosts
           ToolRuns, ToolsSeen, SampleCmds, LLMLastSeen, ToolLastSeen
 ```
 
+</details>
+
 ---
 
 ## 🔎 5. Recon Toolchain Burst
@@ -279,6 +299,9 @@ LLMHosts
 Agents chain recon tools quickly from a single parent process. This catches the burst even when the LLM traffic isn't visible.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (25 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -308,6 +331,8 @@ DeviceProcessEvents
 | project FirstSeen, Severity, DistinctTools, ToolsSeen, Runs, DeviceName, Account, Parent, SampleCmds, LastSeen
 ```
 
+</details>
+
 ---
 
 ## 🧩 6. AI Agent Framework Activity
@@ -317,6 +342,9 @@ DeviceProcessEvents
 Installs of AI agent frameworks and offensive AI tools through pip, npm, git, docker or go. Known offensive AI tools rank highest.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (27 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -348,6 +376,8 @@ DeviceProcessEvents
           ProcessCommandLine, InitiatingProcessFileName, LastSeen
 ```
 
+</details>
+
 ---
 
 ## 🌐 7. Inbound Scan & Sweep Bursts
@@ -357,6 +387,9 @@ DeviceProcessEvents
 Groups inbound connections by source in 5-minute windows. Includes connections the Windows firewall blocked, which is where most scans land. Internal sources are kept, because an internal host scanning others usually means lateral movement.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (51 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -412,6 +445,8 @@ union
           Connections, Blocked, SamplePorts, Devices, LastSeen
 ```
 
+</details>
+
 ---
 
 ## 🔨 8. Machine-Speed Logon Failures
@@ -421,6 +456,9 @@ union
 Failed logons from one source in 5-minute windows. Many accounts means spraying, and many attempts on few accounts means brute force. `Succeeded` flags a source that later logged in successfully, which should be treated as a compromise.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (44 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -469,6 +507,8 @@ DeviceLogonEvents
           Failures, MaxAccounts, SampleAccounts, Devices, LogonTypes, Bursts, LastSeen
 ```
 
+</details>
+
 ---
 
 ## 🛡️ 9. WAF Request Bursts
@@ -478,6 +518,9 @@ DeviceLogonEvents
 Sources that set off many WAF rules in a short window. Many distinct rules from one source is automated vulnerability probing.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (33 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -515,6 +558,8 @@ AzureDiagnostics
           SampleRules, SampleUris, Hosts, Bursts, LastSeen
 ```
 
+</details>
+
 ---
 
 ## ⚡ 10. Machine-Speed Discovery
@@ -526,6 +571,9 @@ After a foothold, an agent runs discovery commands far faster than a person type
 Windows can split a burst across two minute boundaries, so the query checks two overlapping windowings (offset by 30 seconds) and keeps the stronger one for each parent.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (58 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -588,6 +636,8 @@ union
           Parent, GrandParent, Actions, ParentCmd, SampleCmds, LastSeen
 ```
 
+</details>
+
 ---
 
 ## ☁️ 11. Cloud Sign-In Bursts
@@ -600,6 +650,9 @@ Failed Entra ID sign-ins from one IP in 5-minute windows, across interactive and
 - **Succeeded:** the IP later signed in successfully, so the row ranks **Critical**.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (58 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -662,6 +715,8 @@ Signins
           ValidPwUsers, Failures, MaxUsers, SampleUsers, Apps, UserAgents, Bursts, LastSeen
 ```
 
+</details>
+
 ---
 
 ## 🔓 12. Sensitive Path Probes
@@ -671,6 +726,9 @@ Signins
 Requests for files that should never be public: `/.env`, `/.git/`, cloud and SSH keys, app configs, backups and debug endpoints. Offensive AI agents check these within minutes of finding a site. Any **served** (2xx) path ranks Critical, because secrets may already be exposed.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (44 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -719,6 +777,8 @@ W3CIISLog
           DurationMin, Categories, SamplePaths, UserAgents, Sites, LastSeen
 ```
 
+</details>
+
 ---
 
 ## 🔗 13. Recon to Sign-In
@@ -728,6 +788,9 @@ W3CIISLog
 IPs that probed sensitive paths and **then** tried to sign in to Entra ID. This is the chain an agent runs after finding credentials in an exposed file: recon, harvest, log in. Pair it with a decoy `/.env` holding honeytoken credentials to catch it in the act.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (41 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -773,6 +836,8 @@ union isfuzzy=true SigninLogs, AADNonInteractiveUserSignInLogs
           SamplePaths, SignIns, Successes, SuccessUsers, ValidPw, Users, Apps, Sites, FirstSignIn, LastSeen
 ```
 
+</details>
+
 ---
 
 ## 🔌 14. MCP Server Config Changes
@@ -782,6 +847,9 @@ union isfuzzy=true SigninLogs, AADNonInteractiveUserSignInLogs
 New or changed MCP (Model Context Protocol) config files for Claude Desktop, Claude Code, Cursor, VS Code and Windsurf. An attacker who adds a malicious MCP server gets a tool that runs every time the user's AI app starts. A change written by a shell or script ranks higher than one made by the AI app or editor itself.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (27 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -813,6 +881,8 @@ DeviceFileEvents
           InitiatingProcessParentFileName, SHA256
 ```
 
+</details>
+
 ---
 
 ## 🔑 15. LLM API Key Harvesting
@@ -827,6 +897,9 @@ Searches for LLM API keys and AI tool credentials. Stolen keys feed "LLMjacking"
 - **Secret scanner:** tools like trufflehog or gitleaks, which attackers also use
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (33 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -864,6 +937,8 @@ DeviceProcessEvents
           InitiatingProcessFileName, InitiatingProcessCommandLine, FolderPath
 ```
 
+</details>
+
 ---
 
 ## 🐳 16. Offensive Containers
@@ -873,6 +948,9 @@ DeviceProcessEvents
 Docker or Podman pulling or running offensive images: recon toolkits, C2 frameworks and offensive AI agents. ARTEX-style agents run in containers, so the container launch is often the clearest host-level signal. A host that also makes unsanctioned LLM calls ranks Critical.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (35 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -912,6 +990,8 @@ DeviceProcessEvents
           InitiatingProcessFileName, InitiatingProcessCommandLine, FolderPath
 ```
 
+</details>
+
 ---
 
 ## 🎯 17. ARTEX Indicator Hits
@@ -921,6 +1001,9 @@ DeviceProcessEvents
 Known ARTEX markers across web, sign-in and endpoint data: user agents that name ARTEX or its forks, probe paths and markers, host artifacts, file hashes, backdoored container images and toolkit domains. Indicators come from the [ThreatDefence agentic attack detections](https://github.com/ThreatDefence/agentic-attack-detections) project. Host artifacts, hashes and domains rank Critical, because they mean the activity reached a host.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (62 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -987,6 +1070,8 @@ union isfuzzy=true
 | project FirstSeen, Severity, Source, Indicator, Entity, Host, Hits, Samples, LastSeen
 ```
 
+</details>
+
 ---
 
 ## 🐚 18. Web & Database Services Spawning Shells
@@ -996,6 +1081,9 @@ union isfuzzy=true
 A web server (IIS, Apache, nginx, PHP, Tomcat) or database (SQL Server, MySQL, PostgreSQL) starting a shell, script host or download and recon tool. That's the moment an attack on an application becomes code running on the server: a web shell, an injection, or `xp_cmdshell`. ARTEX operators brute-force SQL Servers and run payloads this way.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (24 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1024,6 +1112,8 @@ DeviceProcessEvents
           ProcessCommandLine, AccountName, InitiatingProcessCommandLine
 ```
 
+</details>
+
 ---
 
 ## 🪪 19. App & Service Principal Abuse
@@ -1033,6 +1123,9 @@ DeviceProcessEvents
 Apps and service principals abusing their own access in Entra ID: assigning themselves roles, adding their own credentials, or having their client secret guessed until it works. Attackers who take over an app get access that MFA and Conditional Access for users don't touch.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (44 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1081,6 +1174,8 @@ union isfuzzy=true
 | project TimeGenerated, Severity, Pattern, ServicePrincipal, Actor, Target, IPAddress, Detail, Count
 ```
 
+</details>
+
 ---
 
 ## ⏱️ 20. Fixed-Rhythm Password Spray
@@ -1090,6 +1185,9 @@ union isfuzzy=true
 Password sprays sent at a steady machine rhythm, such as one attempt every second. Humans and most retry logic are irregular; a script or agent is not. The `Rhythm` score is the spread of gaps between attempts divided by the average gap: the closer to 0, the more machine-like. Complements panel 11, which looks at volume.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (27 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1121,6 +1219,8 @@ SigninLogs
           SampleUsers, UserAgents, Apps, LastSeen
 ```
 
+</details>
+
 ---
 
 ## 📞 21. Callbacks to Webhook, OAST & Tunnel Services
@@ -1130,6 +1230,9 @@ SigninLogs
 Hosts reaching out-of-band testing services (webhook bins, interactsh and Burp Collaborator, DNS logging sites) or tunnel services (ngrok, Cloudflare quick tunnels). Agents use callbacks to confirm an exploit worked, and tunnels to expose a console or C2. On a server, either is a strong signal; on a workstation it's often a developer.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (37 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -1171,6 +1274,8 @@ union isfuzzy=true
 | project FirstSeen, Severity, Category, DeviceName, IsServer, Process, Account, Events, Destinations, CommandLines, LastSeen
 ```
 
+</details>
+
 ---
 
 ## 🌀 22. Rotating Proxy Probing
@@ -1180,6 +1285,9 @@ union isfuzzy=true
 One site probed by 50 or more addresses in 40 minutes, each sending only a few requests. AI agents route through residential proxy pools, so per-IP burst panels (7 to 9) miss them. This panel counts distinct addresses per site instead.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (33 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1217,6 +1325,8 @@ union isfuzzy=true
 | project Window, Severity, Site, AttackSources, Sources, AttackRequests, Requests, MedianPerSource, UserAgents, SampleUAs, SampleURLs
 ```
 
+</details>
+
 ---
 
 ## 🔁 23. Callbacks to Probing Addresses
@@ -1226,6 +1336,9 @@ union isfuzzy=true
 A device connecting out to an internet address that was probing your web apps. Agentic frameworks catch reverse shells and callbacks on the same machine that runs the attack, so this usually means a payload ran. Callbacks to PentAGI's listener ports (TCP 28000 to 29999) rank Critical.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (38 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1268,6 +1381,8 @@ DeviceNetworkEvents
           ProbeRequests, AttackRequests, FirstProbe
 ```
 
+</details>
+
 ---
 
 ## 🎫 24. Kerberos Enumeration & Logon Fan-Out
@@ -1277,6 +1392,9 @@ DeviceNetworkEvents
 Kerberos requests for many accounts from one address in 10 minutes, mostly unknown users (`0x6`, kerbrute enumeration) or wrong passwords (`0x18`, spraying), and network logons from one address to many hosts (NetExec, Impacket or WinRM fan-out). An address doing both ranks Critical.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (37 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1318,6 +1436,8 @@ Hits
 | project FirstSeen, Severity, Signal, SourceIP = Src, Events, Targets, Sample
 ```
 
+</details>
+
 ---
 
 ## 🧠 25. AI Agent CLI Running Attack Tools
@@ -1327,6 +1447,9 @@ Hits
 Scanners, Kerberos and SMB attack tools and exploit kits started by an AI agent CLI: Claude Code (through its `shell-snapshots` shell), Codex, Qwen Code, Kimi CLI, opencode or Hermes. The agent is found from the process tree or from its own command line, so it works even when LLM traffic isn't visible. Agents running with an auto-approve flag rank Critical.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (44 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1374,6 +1497,8 @@ union ByTree, ByAgentProcess
 | sort by SevRank asc, LastSeen desc
 | project FirstSeen, Severity, DeviceName, AccountName, AutoApproveFlag, Via, Tools, Commands, AgentCmds, LastSeen
 ```
+
+</details>
 
 ---
 

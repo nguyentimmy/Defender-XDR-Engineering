@@ -8,6 +8,9 @@
 
 A web server or database started a shell, script host, or download and recon tool. That usually means a web shell, an injection or `xp_cmdshell`: the point where an attack on an application becomes code running on the server.
 
+<details>
+<summary>📜 Show KQL (15 lines)</summary>
+
 ```kql
 let WebParents = dynamic(["w3wp.exe", "iisexpress.exe", "httpd.exe", "httpd", "apache2", "nginx.exe", "nginx",
     "php-cgi.exe", "php-fpm", "tomcat.exe", "tomcat9.exe"]);
@@ -25,6 +28,8 @@ DeviceProcessEvents
 | project Timestamp, DeviceId, DeviceName, ReportId, AccountName, AccountUpn = InitiatingProcessAccountUpn,
           InitiatingProcessFileName, FileName, ProcessCommandLine, InitiatingProcessCommandLine
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

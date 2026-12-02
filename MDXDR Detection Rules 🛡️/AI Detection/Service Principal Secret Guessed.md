@@ -8,6 +8,9 @@
 
 Five or more invalid client secrets for a service principal, then a successful sign-in from the same IP address. That's someone guessing or testing stolen secrets until one works.
 
+<details>
+<summary>📜 Show KQL (12 lines)</summary>
+
 ```kql
 let MinFailures = 5;
 let SecretFailCodes = dynamic(["7000215", "7000222"]);   // invalid / expired client secret
@@ -22,6 +25,8 @@ AADServicePrincipalSignInLogs
 | where Failures >= MinFailures and Successes > 0
 | where LastSuccess > FirstFailure and LastSuccess > ago(1h)
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

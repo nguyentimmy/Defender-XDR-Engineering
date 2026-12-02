@@ -14,6 +14,9 @@ Attackers routinely neutralize endpoint protection before the damaging phase. Th
 
 **Severity:** most techniques score Critical; Defender *exclusions* score High, since they have legitimate administrative uses.
 
+<details>
+<summary>📜 Show KQL (204 lines)</summary>
+
 ```kql
 // ============================================================
 // EDR / AV Defense Evasion - Dashboard
@@ -220,3 +223,5 @@ union isfuzzy=true
     LastSeen
 | sort by RiskScore desc, OccurrenceCount desc
 ```
+
+</details>
