@@ -37,6 +37,8 @@ Headline counts for the matching messages. **⚠️ Threats Still in Inbox** is 
 
 **Visualization:** Tiles (Title: `Metric`, Left: `Value`)
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
@@ -97,6 +99,8 @@ Matching deliveries over the time range, split by verdict. A tight spike to many
 
 **Visualization:** Time chart
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
@@ -121,6 +125,8 @@ EmailEvents
 One row per recipient, ranked by exposure: reached the URL, click blocked, still in the inbox, removed, or never delivered. This is the list to work from when resetting passwords and purging.
 
 **Visualization:** Grid
+
+⏱️ **Time range:** TimeRange parameter.
 
 ```kql
 let Sender = trim(@"\s+", "{EmailSender:escape}");
@@ -180,6 +186,8 @@ Every matching delivery, one row per recipient, with the verdict, delivery locat
 
 **Visualization:** Grid
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
@@ -238,6 +246,8 @@ Every link in the matching messages, with how many messages carried it and how o
 
 **Visualization:** Grid
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
@@ -277,6 +287,8 @@ EmailUrlInfo
 Every attachment in the matching messages, checked against the device tables. **🔴 Executed** means a device ran a file with the same SHA256, so the investigation moves to **Device Investigation**.
 
 **Visualization:** Grid
+
+⏱️ **Time range:** TimeRange parameter.
 
 ```kql
 let Sender = trim(@"\s+", "{EmailSender:escape}");
@@ -325,6 +337,8 @@ Every Safe Links click on a link from the matching messages, including clicks af
 
 **Visualization:** Grid
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
@@ -355,6 +369,8 @@ Everything that happened to the matching messages after they were delivered: ZAP
 
 **Visualization:** Grid
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 let Sender = trim(@"\s+", "{EmailSender:escape}");
 let Recipient = trim(@"\s+", "{EmailRecipient:escape}");
@@ -383,6 +399,8 @@ EmailPostDeliveryEvents
 30-day history for each sender in the matching messages: when they first showed up, how many people they mail, and whether they fail DMARC or use a different MailFrom domain. A brand-new sender that mails many people is a strong phishing signal.
 
 **Visualization:** Grid
+
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
 ```kql
 let Sender = trim(@"\s+", "{EmailSender:escape}");

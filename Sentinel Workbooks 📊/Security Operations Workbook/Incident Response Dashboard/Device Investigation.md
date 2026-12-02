@@ -70,6 +70,8 @@ Filter on **Phase** to answer "was it only targeted?" (Pre-Compromise rows only)
 ---
 
 ## 🔍 KQL
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 // ============================================================
 // DEVICE INVESTIGATION - Workbook (Parameterized, Risk-Scored, Phase-Tagged)
@@ -1602,6 +1604,8 @@ Four small panels that sit under the timeline. They use the same `{DeviceName}` 
 
 ### 🖥️ Device Info
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
 let TargetDevice = trim(" ", "{DeviceName}");
 let Net = DeviceNetworkInfo
@@ -1642,6 +1646,8 @@ DeviceInfo
 
 ### ⚙️ Processes
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceProcessEvents
@@ -1653,6 +1659,8 @@ DeviceProcessEvents
 ```
 
 ### 📋 Details
+
+⏱️ **Time range:** TimeRange parameter.
 
 ```kql
 let TargetDevice = trim(" ", "{DeviceName}");
@@ -1666,6 +1674,8 @@ DeviceProcessEvents
 ```
 
 ### 🎯 IOC
+
+⏱️ **Time range:** TimeRange parameter.
 
 ```kql
 let TargetDevice = trim(" ", "{DeviceName}");

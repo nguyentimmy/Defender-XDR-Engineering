@@ -52,6 +52,8 @@ Filter on **Phase** to answer "was the user only targeted?" versus "did someone 
 
 ## KQL
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
 // ============================================================
 // USER INVESTIGATION - Workbook (Parameterized, Risk-Scored, Phase-Tagged)
@@ -388,6 +390,8 @@ A second grid panel that lists every sign-in for the selected user, interactive 
 | 📲 MFA Denied | MFA challenge failed or was denied |
 | 🔓 Single-Factor | Successful sign-in that only needed a password |
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 let LegacyClients = dynamic([
@@ -457,6 +461,8 @@ A tile row for the selected user that shows whether the account has been contain
 
 **Visualization:** Tiles (Title: `Metric`, Left: `Status`, Bottom: `When`)  ·  **Parameters:** `{UserPrincipalName}` (required), `{TimeRange}`
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 AuditLogs
@@ -496,6 +502,8 @@ AuditLogs
 Every phishing, malware and spam email sent to the selected user, ranked by how far it got: clicked, sitting in the inbox, delivered to junk, or blocked. Shows whether Safe Links recorded a click and whether the message was removed after delivery (ZAP or an admin).
 
 **Visualization:** Grid  ·  **Parameters:** `{UserPrincipalName}` (required), `{TimeRange}`
+
+⏱️ **Time range:** TimeRange parameter.
 
 ```kql
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
@@ -548,6 +556,8 @@ Four small panels that give the account's background next to the timeline. They 
 
 ### 👤 User Info
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 let Id = toscalar(union isfuzzy=true
@@ -588,6 +598,8 @@ print Rows = pack_array(
 
 ### 📱 Apps
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 union isfuzzy=true SigninLogs, AADNonInteractiveUserSignInLogs
@@ -599,6 +611,8 @@ union isfuzzy=true SigninLogs, AADNonInteractiveUserSignInLogs
 ```
 
 ### 🌍 IPs & Locations
+
+⏱️ **Time range:** TimeRange parameter.
 
 ```kql
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
@@ -617,6 +631,8 @@ union isfuzzy=true
 ```
 
 ### 💻 Devices
+
+⏱️ **Time range:** TimeRange parameter.
 
 ```kql
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));

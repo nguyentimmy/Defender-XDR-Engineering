@@ -27,6 +27,8 @@ The **Incident Dashboard** group of the Detection Dashboard tab, below the [Aler
 ## 📊 Incident Summary
 Tiles. Title: `Metric`, Left: `Value`.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 let SlaHours = dynamic({"High": 4, "Medium": 24, "Low": 72, "Informational": 168});
 let Inc = SecurityIncident
@@ -68,6 +70,8 @@ Inc
 ## 📋 Open Incident Queue
 Grid. Sorted by SLA breach, then severity, then oldest first.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 let SlaHours = dynamic({"High": 4, "Medium": 24, "Low": 72, "Informational": 168});
 let StaleHours = 24;
@@ -106,6 +110,8 @@ SecurityIncident
 ## 🥧 Incidents by Severity
 Pie chart. Series colors: High red, Medium orange, Low yellow, Informational gray.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 SecurityIncident
 | where TimeGenerated {TimeRange}
@@ -121,6 +127,8 @@ SecurityIncident
 ## 📂 Incidents by Status
 Pie chart. Colors: New red, Active yellow, Closed green.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
 SecurityIncident
 | where TimeGenerated {TimeRange}
@@ -133,6 +141,8 @@ SecurityIncident
 
 ## 🏷️ Closed by Classification
 Bar chart. Stacked by reason.
+
+⏱️ **Time range:** TimeRange parameter.
 
 ```kql
 SecurityIncident
@@ -153,6 +163,8 @@ SecurityIncident
 
 ## 🔁 Top 10 Recurring Incidents
 Grid. The incidents that keep coming back. A title with a high false or benign positive share is a tuning candidate.
+
+⏱️ **Time range:** TimeRange parameter.
 
 ```kql
 SecurityIncident
@@ -180,6 +192,8 @@ SecurityIncident
 
 ## 🎯 Most Involved Entities
 Grid. Hosts, accounts and IPs that appear in the most incidents. An entity in several open incidents is worth one investigation instead of many.
+
+⏱️ **Time range:** TimeRange parameter.
 
 ```kql
 let Inc = SecurityIncident
@@ -214,6 +228,8 @@ Inc
 
 ## 📈 Incidents Over Time by Severity
 Time chart. Same severity colors as the pie. Change `1d` to `1h` for ranges under about 3 days.
+
+⏱️ **Time range:** TimeRange parameter.
 
 ```kql
 SecurityIncident
