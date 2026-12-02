@@ -23,27 +23,6 @@ The **Alert Dashboard** group of the Detection Dashboard tab: an at-a-glance vie
 
 ---
 
-## 📝 About Panel
-
-Shown as a text panel at the top of this dashboard in the workbook.
-
-```markdown
-## 🎯 Why this exists
-
-Alerts come from every Defender product and Sentinel rule at once. This tab shows them in one view: what's firing, how often, on which entities and which rules are the noisiest, so the important ones don't get lost.
-
-- **See what's firing.** Alerts by severity, product, rule and entity over time.
-- **Spot noise.** Repeat alerts and the rules behind them, so they can be tuned.
-
-## 🔗 Quick links (Microsoft Defender)
-
-- ⚠️ [Alerts](https://security.microsoft.com/alerts) - individual alerts across Defender and Sentinel
-- 🚨 [Incidents](https://security.microsoft.com/incidents) - correlated incidents to triage
-- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - pivot on any alert entity
-
-> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate alerts through the normal IR process.
-```
-
 ## 🚨 Alerts
 Grid. Sorted by severity, then newest first.
 
@@ -284,6 +263,34 @@ let A = SecurityAlert
 A
 | summarize Alerts = count() by bin(TimeGenerated, 1h), AlertSeverity
 | render timechart
+```
+
+</details>
+
+---
+
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+<details>
+<summary>📝 Show About panel text</summary>
+
+```markdown
+## 🎯 Why this exists
+
+Alerts come from every Defender product and Sentinel rule at once. This tab shows them in one view: what's firing, how often, on which entities and which rules are the noisiest, so the important ones don't get lost.
+
+- **See what's firing.** Alerts by severity, product, rule and entity over time.
+- **Spot noise.** Repeat alerts and the rules behind them, so they can be tuned.
+
+## 🔗 Quick links (Microsoft Defender)
+
+- ⚠️ [Alerts](https://security.microsoft.com/alerts) - individual alerts across Defender and Sentinel
+- 🚨 [Incidents](https://security.microsoft.com/incidents) - correlated incidents to triage
+- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - pivot on any alert entity
+
+> ⚠️ **Disclaimer:** This doesn't replace alert triage. Investigate alerts through the normal IR process.
 ```
 
 </details>

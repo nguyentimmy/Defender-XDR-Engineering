@@ -38,27 +38,6 @@ Sentinel workbook that runs the daily threat hunts from this repo, each in its o
 
 # 💻 Device Hunts
 
-## 📝 About Panel
-
-Shown as a text panel at the top of this dashboard in the workbook.
-
-```markdown
-## 🎯 Why this exists
-
-Some attacker activity never reaches the bar for an alert. The daily hunts check for it every day in one place: MFA spamming, suspicious sign-ins, odd user agents and other low-and-slow signals.
-
-- **Catch what alerts miss.** Behavior that's suspicious in context but too noisy for a detection rule.
-- **Promote what works.** Hunts that stay quiet and accurate can become detection rules.
-
-## 🔗 Quick links (Microsoft Defender)
-
-- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - run and refine hunts
-- 📈 [Threat analytics](https://security.microsoft.com/threatanalytics3) - current campaigns to hunt for
-- 🚨 [Incidents](https://security.microsoft.com/incidents) - open an incident for confirmed findings
-
-> ⚠️ **Disclaimer:** This doesn't replace alert triage. Alerts and incidents should still be investigated through the normal IR process.
-```
-
 ## 🧅 HTTP + Tor Downloads
 Grid. Only sees cleartext HTTP. Pulls the Tor exit node list live from the Tor Project.
 
@@ -1454,6 +1433,34 @@ SigninLogs
     Countries,
     RiskLevelDuringSignIn
 | sort by Severity asc, LastSeen desc
+```
+
+</details>
+
+---
+
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+<details>
+<summary>📝 Show About panel text</summary>
+
+```markdown
+## 🎯 Why this exists
+
+Some attacker activity never reaches the bar for an alert. The daily hunts check for it every day in one place: MFA spamming, suspicious sign-ins, odd user agents and other low-and-slow signals.
+
+- **Catch what alerts miss.** Behavior that's suspicious in context but too noisy for a detection rule.
+- **Promote what works.** Hunts that stay quiet and accurate can become detection rules.
+
+## 🔗 Quick links (Microsoft Defender)
+
+- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - run and refine hunts
+- 📈 [Threat analytics](https://security.microsoft.com/threatanalytics3) - current campaigns to hunt for
+- 🚨 [Incidents](https://security.microsoft.com/incidents) - open an incident for confirmed findings
+
+> ⚠️ **Disclaimer:** This doesn't replace alert triage. Alerts and incidents should still be investigated through the normal IR process.
 ```
 
 </details>

@@ -22,27 +22,6 @@ The KPI Metrics tab of the Security Operations Workbook: SOC optimization. It lo
 
 ---
 
-## 📝 About Panel
-
-Shown as a text panel at the top of this dashboard in the workbook.
-
-```markdown
-## 🎯 Why this exists
-
-SOC performance is easy to guess and hard to measure. This tab measures it from the incident queue: how fast incidents are picked up and closed, how much is noise, and where the workload comes from.
-
-- **Speed.** Mean time to acknowledge and resolve, by severity and analyst.
-- **Quality.** True vs. false positive rates and the rules that create the most noise.
-
-## 🔗 Quick links (Microsoft Defender)
-
-- 🚨 [Incidents](https://security.microsoft.com/incidents) - the queue behind these numbers
-- 📁 [Cases](https://security.microsoft.com/cases) - case queue for ongoing investigations
-- 🏆 [Secure score](https://security.microsoft.com/securescore) - posture trend alongside SOC metrics
-
-> ⚠️ **Disclaimer:** These metrics depend on incidents being assigned and classified consistently. They don't replace alert triage.
-```
-
 ## 📊 KPI Summary
 Tiles. Title: `Metric`, Left: `Value`.
 
@@ -274,6 +253,34 @@ SecurityIncident
 | sort by NoiseRate desc, Closed desc
 | take 15
 | project Title, Closed, NoiseRate, TruePositive, BenignPositive, FalsePositive, TopReason, AvgHoursToClose
+```
+
+</details>
+
+---
+
+## 📝 About Panel
+
+Shown as a text panel at the top of this dashboard in the workbook.
+
+<details>
+<summary>📝 Show About panel text</summary>
+
+```markdown
+## 🎯 Why this exists
+
+SOC performance is easy to guess and hard to measure. This tab measures it from the incident queue: how fast incidents are picked up and closed, how much is noise, and where the workload comes from.
+
+- **Speed.** Mean time to acknowledge and resolve, by severity and analyst.
+- **Quality.** True vs. false positive rates and the rules that create the most noise.
+
+## 🔗 Quick links (Microsoft Defender)
+
+- 🚨 [Incidents](https://security.microsoft.com/incidents) - the queue behind these numbers
+- 📁 [Cases](https://security.microsoft.com/cases) - case queue for ongoing investigations
+- 🏆 [Secure score](https://security.microsoft.com/securescore) - posture trend alongside SOC metrics
+
+> ⚠️ **Disclaimer:** These metrics depend on incidents being assigned and classified consistently. They don't replace alert triage.
 ```
 
 </details>
