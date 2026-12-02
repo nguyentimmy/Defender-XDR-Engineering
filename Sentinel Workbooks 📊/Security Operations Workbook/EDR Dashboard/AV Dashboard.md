@@ -13,7 +13,8 @@ Sentinel workbook for Microsoft Defender antivirus detections, EDR tampering and
 | 🦠 AV Overview Tiles | Tiles | Detections, devices, unique threats, not remediated, ran before caught |
 | 📈 AV Detections Over Time | Time chart | Detections per hour for the top 5 threats, everything else grouped as Other |
 | 🧬 Top Detected Threats | Grid | Top 10 threats with device count, remediation and first/last seen |
-| 🤖 AV Detections: AIR Verdict and Remediation | Grid | Each file in an AV alert with its AIR verdict and remediation state |
+| 🤖 AIR Activity | Grid | Every entity AIR gave a verdict on or remediated, across all alert sources, with status |
+| 🥧 AIR Remediation Status | Pie chart | AIR entities grouped by remediation status |
 | 🥷 EDR Evasions | Grid | BYOVD drivers, EDR-killer tools, EDR process/service kills, Defender tampering, Safe Mode abuse, log tampering |
 | 💓 Defender Health | Grid | Onboarded devices whose sensor isn't Active (inactive ones ranked by days inactive), plus devices with no sensor at all, with tamper protection state |
 | 🖥️ Device Overview | Tiles | Total, onboarded, not onboarded, active, inactive and impaired devices, and onboarding coverage % |
@@ -189,59 +190,105 @@ DeviceEvents
 | top 10 by Detections desc
 ```
 
-## 🤖 AV Detections: AIR Verdict and Remediation
+## 🤖 AIR Activity
 Grid: Date/Time renderer on `LastSeen`
 
-Each file in an antivirus alert with the verdict and remediation state automated investigation (AIR) recorded for it. **⚪ No AIR action** usually means AIR isn't on for that device's group. Rows that need a look sort first.
+Every entity automated investigation and response (AIR) gave a verdict on or remediated, across all alert sources (antivirus, EDR, custom detections, Office, Identity). Mostly files and processes, plus persistence (registry, services, tasks), IPs, URLs, accounts and emails. Rows that need a look sort first.
 
 ⏱️ **Time range:** TimeRange parameter.
 
 ```kql
 // Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
-let AvAlerts = AlertInfo
+let Alerts = AlertInfo
     | where TimeGenerated {TimeRange}
-    | where DetectionSource has "Antivirus"
-    | summarize arg_max(TimeGenerated, Title, Severity) by AlertId;
+    | summarize arg_max(TimeGenerated, Title, Severity, DetectionSource) by AlertId;
 let AlertDevices = AlertEvidence
     | where TimeGenerated {TimeRange}
-    | where AlertId in ((AvAlerts | project AlertId))
     | where EntityType == "Machine"
     | summarize Device = take_any(DeviceName) by AlertId;
-AlertEvidence
-| where TimeGenerated {TimeRange}
-| where AlertId in ((AvAlerts | project AlertId))
-| where EntityType in ("File", "Process")
-| extend AF = parse_json(AdditionalFields)
-| extend Verdict = tostring(AF.LastVerdict), Remediation = tostring(AF.LastRemediationState)
-| lookup kind=leftouter AvAlerts on AlertId
-| lookup kind=leftouter AlertDevices on AlertId
-| extend Device = coalesce(Device, DeviceName)
-| where isempty(TargetDevice) or Device has TargetDevice
+let AirEvidence = AlertEvidence
+    | where TimeGenerated {TimeRange}
+    | where EntityType != "Machine"
+    | extend AF = parse_json(AdditionalFields)
+    | extend Verdict = tostring(AF.LastVerdict), Remediation = tostring(AF.LastRemediationState)
+    | where isnotempty(Verdict) or isnotempty(Remediation)
+    | lookup kind=leftouter Alerts on AlertId
+    | lookup kind=leftouter AlertDevices on AlertId
+    | extend Device = coalesce(Device, DeviceName)
+    | where isempty(TargetDevice) or Device has TargetDevice
+    | extend Entity = coalesce(FileName, RegistryKey, RemoteUrl, RemoteIP, AccountUpn, AccountName, EmailSubject, Application)
+    | extend Rank = case(
+        Remediation has_any ("Failed", "Active", "NotRemediated"), 1,
+        Remediation has "Pending", 2,
+        Verdict =~ "Malicious" and isempty(Remediation), 3,
+        isempty(Remediation), 4,
+        5);
+AirEvidence
 | summarize LastSeen = max(TimeGenerated), Alerts = dcount(AlertId), Devices = dcount(Device),
-            DeviceList = make_set(Device, 5), Threat = take_any(Title), Severity = take_any(Severity),
-            Verdict = take_any(Verdict), Remediation = take_any(Remediation), FolderPath = take_any(FolderPath)
-         by FileName, SHA256
-| extend Rank = case(
-    Remediation has_any ("Failed", "Active", "NotRemediated"), 1,
-    Remediation has "Pending", 2,
-    Verdict =~ "Malicious" and isempty(Remediation), 3,
-    isempty(Remediation) and isempty(Verdict), 4,
-    5)
+            DeviceList = make_set(Device, 5), Alert = take_any(Title), Severity = take_any(Severity),
+            Source = take_any(DetectionSource), Verdict = take_any(Verdict), Remediation = take_any(Remediation),
+            Rank = min(Rank), FolderPath = take_any(FolderPath), SHA256 = take_any(SHA256)
+         by EntityType, Entity
 | extend Status = case(
     Rank == 1, "🔴 Remediation failed",
     Rank == 2, "🟡 Pending approval",
-    Rank == 3, "🟠 Malicious, no AIR action",
-    Rank == 4, "⚪ No AIR action",
-    "🟢 " + Remediation)
+    Rank == 3, "🟠 Malicious, not remediated",
+    Rank == 4, "⚪ Verdict only",
+    strcat("🟢 ", Remediation))
 | sort by Rank asc, LastSeen desc
-| project LastSeen, Status, Threat, Severity, FileName, Verdict, Remediation, Devices, DeviceList, Alerts, FolderPath, SHA256
+| project LastSeen, Status, EntityType, Entity, Verdict, Remediation, Alert, Source, Severity, Devices, DeviceList, Alerts, FolderPath, SHA256
 ```
 
 **🛠️ Tips**
-- **🔴 Remediation failed:** remediate by hand (quarantine the file, run a full scan) and check why AIR couldn't.
-- **🟡 Pending approval:** approve or reject in **Action center**.
-- **🟠 / ⚪ No AIR action:** the device's group has AIR off, so the AV block is the only response. Expand AIR coverage.
+- **🔴 Remediation failed:** remediate by hand (quarantine, stop the process, remove the persistence) and check why AIR couldn't.
+- **🟡 Pending approval:** approve or reject in **Action center**. Devices in **Semi** groups land here.
+- **🟠 Malicious, not remediated:** AIR found it malicious but took no action, usually because the device's group has AIR off or set to no automated response.
+
+## 🥧 AIR Remediation Status
+Pie chart. Colors: Remediation failed red, Pending approval yellow, Malicious not remediated orange, Verdict only gray, Remediated green.
+
+The same entities as **🤖 AIR Activity**, grouped by status.
+
+⏱️ **Time range:** TimeRange parameter.
+
+```kql
+// Time range: TimeRange parameter
+let TargetDevice = trim(" ", "{DeviceName}");
+let Alerts = AlertInfo
+    | where TimeGenerated {TimeRange}
+    | summarize arg_max(TimeGenerated, Title, Severity, DetectionSource) by AlertId;
+let AlertDevices = AlertEvidence
+    | where TimeGenerated {TimeRange}
+    | where EntityType == "Machine"
+    | summarize Device = take_any(DeviceName) by AlertId;
+let AirEvidence = AlertEvidence
+    | where TimeGenerated {TimeRange}
+    | where EntityType != "Machine"
+    | extend AF = parse_json(AdditionalFields)
+    | extend Verdict = tostring(AF.LastVerdict), Remediation = tostring(AF.LastRemediationState)
+    | where isnotempty(Verdict) or isnotempty(Remediation)
+    | lookup kind=leftouter Alerts on AlertId
+    | lookup kind=leftouter AlertDevices on AlertId
+    | extend Device = coalesce(Device, DeviceName)
+    | where isempty(TargetDevice) or Device has TargetDevice
+    | extend Entity = coalesce(FileName, RegistryKey, RemoteUrl, RemoteIP, AccountUpn, AccountName, EmailSubject, Application)
+    | extend Rank = case(
+        Remediation has_any ("Failed", "Active", "NotRemediated"), 1,
+        Remediation has "Pending", 2,
+        Verdict =~ "Malicious" and isempty(Remediation), 3,
+        isempty(Remediation), 4,
+        5);
+AirEvidence
+| summarize Rank = min(Rank) by EntityType, Entity
+| extend Status = case(
+    Rank == 1, "🔴 Remediation failed",
+    Rank == 2, "🟡 Pending approval",
+    Rank == 3, "🟠 Malicious, not remediated",
+    Rank == 4, "⚪ Verdict only",
+    "🟢 Remediated")
+| summarize Entities = count() by Status
+```
 
 ## 🥷 EDR Evasions
 Grid
