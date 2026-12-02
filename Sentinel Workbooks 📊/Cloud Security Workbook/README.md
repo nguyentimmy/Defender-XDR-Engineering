@@ -1,4 +1,4 @@
-# ☁️ Cloud Operations Workbook
+# ☁️ Cloud Security Workbook
 
 Microsoft Sentinel workbook for cloud workload and control-plane security, separate from the **[📊 Security Operations Workbook](../Security%20Operations%20Workbook/README.md)**, which covers endpoints, identity, email and the SIEM itself.
 
