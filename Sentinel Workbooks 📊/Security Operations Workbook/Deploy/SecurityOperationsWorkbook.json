@@ -689,9 +689,9 @@
                   "type": 3,
                   "content": {
                     "version": "KqlItem/1.0",
-                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet AvAlerts = AlertInfo\n    | where TimeGenerated {TimeRange}\n    | where DetectionSource has \"Antivirus\"\n    | summarize arg_max(TimeGenerated, Title, Severity) by AlertId;\nlet AlertDevices = AlertEvidence\n    | where TimeGenerated {TimeRange}\n    | where AlertId in ((AvAlerts | project AlertId))\n    | where EntityType == \"Machine\"\n    | summarize Device = take_any(DeviceName) by AlertId;\nAlertEvidence\n| where TimeGenerated {TimeRange}\n| where AlertId in ((AvAlerts | project AlertId))\n| where EntityType in (\"File\", \"Process\")\n| extend AF = parse_json(AdditionalFields)\n| extend Verdict = tostring(AF.LastVerdict), Remediation = tostring(AF.LastRemediationState)\n| lookup kind=leftouter AvAlerts on AlertId\n| lookup kind=leftouter AlertDevices on AlertId\n| extend Device = coalesce(Device, DeviceName)\n| where isempty(TargetDevice) or Device has TargetDevice\n| summarize LastSeen = max(TimeGenerated), Alerts = dcount(AlertId), Devices = dcount(Device),\n            DeviceList = make_set(Device, 5), Threat = take_any(Title), Severity = take_any(Severity),\n            Verdict = take_any(Verdict), Remediation = take_any(Remediation), FolderPath = take_any(FolderPath)\n         by FileName, SHA256\n| extend Rank = case(\n    Remediation has_any (\"Failed\", \"Active\", \"NotRemediated\"), 1,\n    Remediation has \"Pending\", 2,\n    Verdict =~ \"Malicious\" and isempty(Remediation), 3,\n    isempty(Remediation) and isempty(Verdict), 4,\n    5)\n| extend Status = case(\n    Rank == 1, \"🔴 Remediation failed\",\n    Rank == 2, \"🟡 Pending approval\",\n    Rank == 3, \"🟠 Malicious, no AIR action\",\n    Rank == 4, \"⚪ No AIR action\",\n    strcat(\"🟢 \", Remediation))\n| sort by Rank asc, LastSeen desc\n| project LastSeen, Status, Threat, Severity, FileName, Verdict, Remediation, Devices, DeviceList, Alerts, FolderPath, SHA256",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet Alerts = AlertInfo\n    | where TimeGenerated {TimeRange}\n    | summarize arg_max(TimeGenerated, Title, Severity, DetectionSource) by AlertId;\nlet AlertDevices = AlertEvidence\n    | where TimeGenerated {TimeRange}\n    | where EntityType == \"Machine\"\n    | summarize Device = take_any(DeviceName) by AlertId;\nlet AirEvidence = AlertEvidence\n    | where TimeGenerated {TimeRange}\n    | where EntityType != \"Machine\"\n    | extend AF = parse_json(AdditionalFields)\n    | extend Verdict = tostring(AF.LastVerdict), Remediation = tostring(AF.LastRemediationState)\n    | where isnotempty(Verdict) or isnotempty(Remediation)\n    | lookup kind=leftouter Alerts on AlertId\n    | lookup kind=leftouter AlertDevices on AlertId\n    | extend Device = coalesce(Device, DeviceName)\n    | where isempty(TargetDevice) or Device has TargetDevice\n    | extend Entity = coalesce(FileName, RegistryKey, RemoteUrl, RemoteIP, AccountUpn, AccountName, EmailSubject, Application)\n    | extend Rank = case(\n        Remediation has_any (\"Failed\", \"Active\", \"NotRemediated\"), 1,\n        Remediation has \"Pending\", 2,\n        Verdict =~ \"Malicious\" and isempty(Remediation), 3,\n        isempty(Remediation), 4,\n        5);\nAirEvidence\n| summarize LastSeen = max(TimeGenerated), Alerts = dcount(AlertId), Devices = dcount(Device),\n            DeviceList = make_set(Device, 5), Alert = take_any(Title), Severity = take_any(Severity),\n            Source = take_any(DetectionSource), Verdict = take_any(Verdict), Remediation = take_any(Remediation),\n            Rank = min(Rank), FolderPath = take_any(FolderPath), SHA256 = take_any(SHA256)\n         by EntityType, Entity\n| extend Status = case(\n    Rank == 1, \"🔴 Remediation failed\",\n    Rank == 2, \"🟡 Pending approval\",\n    Rank == 3, \"🟠 Malicious, not remediated\",\n    Rank == 4, \"⚪ Verdict only\",\n    strcat(\"🟢 \", Remediation))\n| sort by Rank asc, LastSeen desc\n| project LastSeen, Status, EntityType, Entity, Verdict, Remediation, Alert, Source, Severity, Devices, DeviceList, Alerts, FolderPath, SHA256",
                     "size": 0,
-                    "title": "🤖 AV Detections: AIR Verdict and Remediation",
+                    "title": "🤖 AIR Activity",
                     "queryType": 0,
                     "resourceType": "microsoft.operationalinsights/workspaces",
                     "visualization": "table",
@@ -702,6 +702,21 @@
                     }
                   },
                   "name": "edr-av-06"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet Alerts = AlertInfo\n    | where TimeGenerated {TimeRange}\n    | summarize arg_max(TimeGenerated, Title, Severity, DetectionSource) by AlertId;\nlet AlertDevices = AlertEvidence\n    | where TimeGenerated {TimeRange}\n    | where EntityType == \"Machine\"\n    | summarize Device = take_any(DeviceName) by AlertId;\nlet AirEvidence = AlertEvidence\n    | where TimeGenerated {TimeRange}\n    | where EntityType != \"Machine\"\n    | extend AF = parse_json(AdditionalFields)\n    | extend Verdict = tostring(AF.LastVerdict), Remediation = tostring(AF.LastRemediationState)\n    | where isnotempty(Verdict) or isnotempty(Remediation)\n    | lookup kind=leftouter Alerts on AlertId\n    | lookup kind=leftouter AlertDevices on AlertId\n    | extend Device = coalesce(Device, DeviceName)\n    | where isempty(TargetDevice) or Device has TargetDevice\n    | extend Entity = coalesce(FileName, RegistryKey, RemoteUrl, RemoteIP, AccountUpn, AccountName, EmailSubject, Application)\n    | extend Rank = case(\n        Remediation has_any (\"Failed\", \"Active\", \"NotRemediated\"), 1,\n        Remediation has \"Pending\", 2,\n        Verdict =~ \"Malicious\" and isempty(Remediation), 3,\n        isempty(Remediation), 4,\n        5);\nAirEvidence\n| summarize Rank = min(Rank) by EntityType, Entity\n| extend Status = case(\n    Rank == 1, \"🔴 Remediation failed\",\n    Rank == 2, \"🟡 Pending approval\",\n    Rank == 3, \"🟠 Malicious, not remediated\",\n    Rank == 4, \"⚪ Verdict only\",\n    \"🟢 Remediated\")\n| summarize Entities = count() by Status",
+                    "size": 1,
+                    "title": "🥧 AIR Remediation Status",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "piechart",
+                    "timeContextFromParameter": "TimeRange"
+                  },
+                  "name": "edr-av-07",
+                  "customWidth": "50"
                 },
                 {
                   "type": 3,
@@ -719,7 +734,7 @@
                       "rowLimit": 1000
                     }
                   },
-                  "name": "edr-av-07"
+                  "name": "edr-av-08"
                 },
                 {
                   "type": 3,
@@ -736,7 +751,7 @@
                       "rowLimit": 1000
                     }
                   },
-                  "name": "edr-av-08"
+                  "name": "edr-av-09"
                 },
                 {
                   "type": 3,
@@ -760,7 +775,7 @@
                       "showBorder": true
                     }
                   },
-                  "name": "edr-av-09"
+                  "name": "edr-av-10"
                 },
                 {
                   "type": 3,
@@ -774,7 +789,7 @@
                     "visualization": "piechart",
                     "timeContextFromParameter": "TimeRange"
                   },
-                  "name": "edr-av-10",
+                  "name": "edr-av-11",
                   "customWidth": "50"
                 },
                 {
@@ -789,7 +804,7 @@
                     "visualization": "piechart",
                     "timeContextFromParameter": "TimeRange"
                   },
-                  "name": "edr-av-11",
+                  "name": "edr-av-12",
                   "customWidth": "50"
                 },
                 {
@@ -803,7 +818,7 @@
                     "resourceType": "microsoft.operationalinsights/workspaces",
                     "visualization": "piechart"
                   },
-                  "name": "edr-av-12",
+                  "name": "edr-av-13",
                   "customWidth": "50"
                 },
                 {
@@ -821,7 +836,7 @@
                       "rowLimit": 1000
                     }
                   },
-                  "name": "edr-av-13"
+                  "name": "edr-av-14"
                 }
               ]
             },
