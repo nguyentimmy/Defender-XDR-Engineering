@@ -46,7 +46,8 @@ for tab, tab_label, pages in bw.TABS:
         panels = bw.parse_panels(md, title)
         outdir = md.parent / "Standalone KQL"
         outdir.mkdir(exist_ok=True)
-        parts = [f"# {page_label} (Standalone KQL)", "",
+        heading = page_label.replace("Dashboard", "KQL") if "Dashboard" in page_label else f"{page_label} KQL"
+        parts = [f"# {heading}", "",
                  f"The queries behind the **{title}** dashboard, with the workbook parameters replaced so they run as-is in **Microsoft Sentinel Logs** or **Advanced Hunting** in the Defender portal.", "",
                  "- ⏱️ `LookbackWindow` at the top of a query sets the lookback (default 7 days). Queries without it use their own fixed lookback.",
                  "- 🎯 Filters such as `TargetDevice` or `TargetUser` start empty, which means everything. Fill them in to narrow down.", "",
@@ -55,7 +56,8 @@ for tab, tab_label, pages in bw.TABS:
             q = convert(p["query"])
             n = q.count("\n") + 1
             parts += ["---", "", f"## {p['title']}", "", "<details>", f"<summary>📜 Show KQL ({n} lines)</summary>", "", "```kql", q, "```", "", "</details>", ""]
-        out = outdir / f"{Path(rel).stem}.md"
+        stem = Path(rel).stem
+        out = outdir / (stem.replace("Dashboard", "KQL") + ".md" if "Dashboard" in stem else f"{stem} KQL.md")
         out.write_text("\n".join(parts), encoding="utf-8")
         left = re.findall(r"\{(TimeRange[^}]*|DeviceName|UserName|UserPrincipalName|Owner|Email\w+)[^}]*\}", out.read_text())
         print(f"{len(panels):3} queries  {out}  leftover={left}")

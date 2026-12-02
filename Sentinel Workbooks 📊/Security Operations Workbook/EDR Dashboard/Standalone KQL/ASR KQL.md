@@ -1,4 +1,4 @@
-# 🧱 ASR Dashboard (Standalone KQL)
+# 🧱 ASR KQL
 
 The queries behind the **ASR Dashboard** dashboard, with the workbook parameters replaced so they run as-is in **Microsoft Sentinel Logs** or **Advanced Hunting** in the Defender portal.
 

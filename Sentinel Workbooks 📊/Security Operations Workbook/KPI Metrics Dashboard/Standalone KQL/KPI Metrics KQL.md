@@ -1,4 +1,4 @@
-# 📊 KPI Metrics (Standalone KQL)
+# 📊 KPI Metrics KQL
 
 The queries behind the **KPI Metrics** dashboard, with the workbook parameters replaced so they run as-is in **Microsoft Sentinel Logs** or **Advanced Hunting** in the Defender portal.
 
