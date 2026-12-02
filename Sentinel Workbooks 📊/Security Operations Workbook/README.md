@@ -201,3 +201,13 @@ Exclusion lists, trusted-domain lists, and the `KnownProcesses` watchlist are en
 Tamper protection can't be read directly in Sentinel (the `DeviceTvm*` tables are Defender XDR only), so Defender Health infers it from registry changes — a device that never changed the setting shows **Unknown**.
 
 This workbook surfaces activity for human review; it doesn't take action on its own. Pair anything high-fidelity here with a scheduled analytics rule if it should page someone instead of waiting to be glanced at.
+
+---
+
+## ⏱️ Time Range per Panel
+
+Every panel lists its time range setting above the query:
+- **TimeRange parameter:** the panel follows the TimeRange picker.
+- **Set in query:** the query has its own lookback (baselines, 30–180 day history, cost trends). Leave the panel's time range on **Set in query**, or the picker will cut the lookback short and the numbers will be wrong.
+
+The deployable JSON already sets this for every panel. When building panels by hand, match the setting shown.

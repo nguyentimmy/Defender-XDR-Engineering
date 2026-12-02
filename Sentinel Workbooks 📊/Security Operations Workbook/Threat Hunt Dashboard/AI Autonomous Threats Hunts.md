@@ -44,7 +44,10 @@ Panels 7 to 9, 11 to 13, 22 and 23 cover agents running on the attacker's own in
 
 **Visualization:** Tiles (Title: `Metric`, Left: `Value`)
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let LLMDomains = dynamic([
     "api.anthropic.com", "api.openai.com", "openai.azure.com",
@@ -98,7 +101,10 @@ union isfuzzy=true
 
 **Visualization:** Time chart
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let LLMDomains = dynamic([
     "api.anthropic.com", "api.openai.com", "openai.azure.com",
@@ -141,7 +147,10 @@ DeviceNetworkEvents
 
 Scripting runtimes and CLI tools calling LLM APIs rank highest, because that's how agents and malware use them.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let LLMDomains = dynamic([
     "api.anthropic.com", "api.openai.com", "openai.azure.com",
@@ -188,7 +197,10 @@ DeviceNetworkEvents
 
 The main signature of an autonomous attack tool: one host makes unsanctioned LLM calls **and** runs offensive tooling. Legitimate activity rarely does both.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let LLMDomains = dynamic([
     "api.anthropic.com", "api.openai.com", "openai.azure.com",
@@ -245,7 +257,10 @@ LLMHosts
 
 Agents chain recon tools quickly from a single parent process. This catches the burst even when the LLM traffic isn't visible.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let Tools = dynamic([
     "httpx", "subfinder", "katana", "ffuf", "nuclei", "naabu", "amass",
@@ -280,7 +295,10 @@ DeviceProcessEvents
 
 Installs of AI agent frameworks and offensive AI tools through pip, npm, git, docker or go. Known offensive AI tools rank highest.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let OffensiveAI = dynamic([
     "artex", "antifox", "scopeweaver", "pentestgpt", "pentagi", "hackingbuddygpt", "hexstrike", "villager",
@@ -317,7 +335,10 @@ DeviceProcessEvents
 
 Groups inbound connections by source in 5-minute windows. Includes connections the Windows firewall blocked, which is where most scans land. Internal sources are kept, because an internal host scanning others usually means lateral movement.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let BurstWindow = 5m;
 let MinPorts = 10;
@@ -378,7 +399,10 @@ union
 
 Failed logons from one source in 5-minute windows. Many accounts means spraying, and many attempts on few accounts means brute force. `Succeeded` flags a source that later logged in successfully, which should be treated as a compromise.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let BurstWindow = 5m;
 let MinFailures = 20;
@@ -432,7 +456,10 @@ DeviceLogonEvents
 
 Sources that set off many WAF rules in a short window. Many distinct rules from one source is automated vulnerability probing.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let BurstWindow = 5m;
 let MinMatches = 50;
 let MinRules = 5;
@@ -477,7 +504,10 @@ After a foothold, an agent runs discovery commands far faster than a person type
 
 Windows can split a burst across two minute boundaries, so the query checks two overlapping windowings (offset by 30 seconds) and keeps the stronger one for each parent.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let MinDistinct = 8;
 let DiscoveryBins = dynamic([
@@ -548,7 +578,10 @@ Failed Entra ID sign-ins from one IP in 5-minute windows, across interactive and
 - **Valid password:** result codes such as "MFA required" or "blocked by Conditional Access" mean the attacker had the right password. `ValidPwUsers` lists those accounts, and the row ranks **High**.
 - **Succeeded:** the IP later signed in successfully, so the row ranks **Critical**.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let BurstWindow = 5m;
 let MinFailures = 20;
 let MinUsers = 5;
@@ -616,7 +649,10 @@ Signins
 
 Requests for files that should never be public: `/.env`, `/.git/`, cloud and SSH keys, app configs, backups and debug endpoints. Offensive AI agents check these within minutes of finding a site. Any **served** (2xx) path ranks Critical, because secrets may already be exposed.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let MinPaths = 10;          // distinct sensitive paths for a machine-speed sweep
 let SweepMinutes = 10;
@@ -670,7 +706,10 @@ W3CIISLog
 
 IPs that probed sensitive paths and **then** tried to sign in to Entra ID. This is the chain an agent runs after finding credentials in an exposed file: recon, harvest, log in. Pair it with a decoy `/.env` holding honeytoken credentials to catch it in the act.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let Allowlist = dynamic([]);   // corporate egress IPs, approved scanners
 let ValidPwCodes = dynamic(["50072", "50074", "50076", "50079", "50158", "53003"]);
@@ -721,7 +760,10 @@ union isfuzzy=true SigninLogs, AADNonInteractiveUserSignInLogs
 
 New or changed MCP (Model Context Protocol) config files for Claude Desktop, Claude Code, Cursor, VS Code and Windsurf. An attacker who adds a malicious MCP server gets a tool that runs every time the user's AI app starts. A change written by a shell or script ranks higher than one made by the AI app or editor itself.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let McpFiles = dynamic(["claude_desktop_config.json", "mcp.json", ".mcp.json", "mcp_config.json"]);
 let McpFolders = @"(?i)[\\/](Claude|\.claude|\.cursor|\.vscode|Code|windsurf|\.codeium)[\\/]";
@@ -763,7 +805,10 @@ Searches for LLM API keys and AI tool credentials. Stolen keys feed "LLMjacking"
 - **AI credential file access:** shell tools reading, copying, encoding or uploading Claude, Codex or Copilot credential files
 - **Secret scanner:** tools like trufflehog or gitleaks, which attackers also use
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let KeyPrefixes = @"sk-(ant|proj|or)-";
 let KeyNames = dynamic([
@@ -806,7 +851,10 @@ DeviceProcessEvents
 
 Docker or Podman pulling or running offensive images: recon toolkits, C2 frameworks and offensive AI agents. ARTEX-style agents run in containers, so the container launch is often the clearest host-level signal. A host that also makes unsanctioned LLM calls ranks Critical.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let ContainerCli = dynamic(["docker", "docker.exe", "podman", "podman.exe", "nerdctl", "docker-compose", "docker-compose.exe"]);
 let AgentImages = @"artex|antifox|scopeweaver|scopesentry|pentestgpt|hexstrike|cairn-worker|vxcontrol/(pentagi|kali-linux)|strix-sandbox|cyberstrike";
@@ -851,7 +899,10 @@ DeviceProcessEvents
 
 Known ARTEX markers across web, sign-in and endpoint data: user agents that name ARTEX or its forks, probe paths and markers, host artifacts, file hashes, backdoored container images and toolkit domains. Indicators come from the [ThreatDefence agentic attack detections](https://github.com/ThreatDefence/agentic-attack-detections) project. Host artifacts, hashes and domains rank Critical, because they mean the activity reached a host.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UAHigh   = @"(?i)artex|scopeweaver|spa-api-recon";
 let UAMedium = @"(?i)hexstrike|cyberstrikeai|reconprobe/1\.0|norma/0\.4|azure-toolkit/1\.0";
@@ -923,7 +974,10 @@ union isfuzzy=true
 
 A web server (IIS, Apache, nginx, PHP, Tomcat) or database (SQL Server, MySQL, PostgreSQL) starting a shell, script host or download and recon tool. That's the moment an attack on an application becomes code running on the server: a web shell, an injection, or `xp_cmdshell`. ARTEX operators brute-force SQL Servers and run payloads this way.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let WebParents = dynamic(["w3wp.exe", "iisexpress.exe", "httpd.exe", "httpd", "apache2", "nginx.exe", "nginx",
     "php-cgi.exe", "php-fpm", "tomcat.exe", "tomcat9.exe", "java.exe", "java"]);
@@ -957,7 +1011,10 @@ DeviceProcessEvents
 
 Apps and service principals abusing their own access in Entra ID: assigning themselves roles, adding their own credentials, or having their client secret guessed until it works. Attackers who take over an app get access that MFA and Conditional Access for users don't touch.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let MinSecretFailures = 5;
 let RoleOps = dynamic(["Add app role assignment to service principal", "Add member to role", "Add eligible member to role"]);
 let SecretFailCodes = dynamic(["7000215", "7000222"]);   // invalid / expired client secret
@@ -1011,7 +1068,10 @@ union isfuzzy=true
 
 Password sprays sent at a steady machine rhythm, such as one attempt every second. Humans and most retry logic are irregular; a script or agent is not. The `Rhythm` score is the spread of gaps between attempts divided by the average gap: the closer to 0, the more machine-like. Complements panel 11, which looks at volume.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let MinAttempts = 20;
 let MinUsers = 5;
 let Allowlist = dynamic([]);   // corporate egress IPs
@@ -1048,7 +1108,10 @@ SigninLogs
 
 Hosts reaching out-of-band testing services (webhook bins, interactsh and Burp Collaborator, DNS logging sites) or tunnel services (ngrok, Cloudflare quick tunnels). Agents use callbacks to confirm an exploit worked, and tunnels to expose a console or C2. On a server, either is a strong signal; on a workstation it's often a developer.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetDevice = trim(" ", "{DeviceName}");
 let Oast = dynamic(["interact.sh", "oast.fun", "oast.live", "oast.me", "oast.online", "oast.pro", "oast.site",
     "oastify.com", "burpcollaborator.net", "dnslog.cn", "ceye.io", "requestrepo.com"]);
@@ -1095,7 +1158,10 @@ union isfuzzy=true
 
 One site probed by 50 or more addresses in 40 minutes, each sending only a few requests. AI agents route through residential proxy pools, so per-IP burst panels (7 to 9) miss them. This panel counts distinct addresses per site instead.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let MinSources = 50;       // distinct addresses sending attack-looking requests to one site in 40 minutes
 let MaxPerSource = 10;     // median requests per address (low = rotating proxies)
@@ -1138,7 +1204,10 @@ union isfuzzy=true
 
 A device connecting out to an internet address that was probing your web apps. Agentic frameworks catch reverse shells and callbacks on the same machine that runs the attack, so this usually means a payload ran. Callbacks to PentAGI's listener ports (TCP 28000 to 29999) rank Critical.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let Allowlist = dynamic([]);   // vulnerability scanners, monitoring, CDN and load balancer IPs
 let Attack = @"(?i)(union(\s|\+|%20)+select|sleep\(|extractvalue|\.\./|%2e%2e|/etc/passwd|<script|%3cscript|\$\{|\{\{|/\.git|/\.env|/\.aws/|wp-config|phpinfo|web\.config|appsettings|\.(bak|sql|old|zip)$)";
@@ -1186,7 +1255,10 @@ DeviceNetworkEvents
 
 Kerberos requests for many accounts from one address in 10 minutes, mostly unknown users (`0x6`, kerbrute enumeration) or wrong passwords (`0x18`, spraying), and network logons from one address to many hosts (NetExec, Impacket or WinRM fan-out). An address doing both ranks Critical.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let Allowlist = dynamic([]);   // management, backup, monitoring and vulnerability-scanner hosts
 let MinAccounts = 25;
@@ -1233,7 +1305,10 @@ Hits
 
 Scanners, Kerberos and SMB attack tools and exploit kits started by an AI agent CLI: Claude Code (through its `shell-snapshots` shell), Codex, Qwen Code, Kimi CLI, opencode or Hermes. The agent is found from the process tree or from its own command line, so it works even when LLM traffic isn't visible. Agents running with an auto-approve flag rank Critical.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let AttackTools = dynamic(["nmap", "naabu", "masscan", "nuclei", "katana", "dalfox", "ffuf", "gobuster", "feroxbuster",
     "dirsearch", "nikto", "sqlmap", "wpscan", "hydra", "medusa", "kerbrute", "netexec", "nxc", "crackmapexec",

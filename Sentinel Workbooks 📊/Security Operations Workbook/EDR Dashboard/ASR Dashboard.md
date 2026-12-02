@@ -29,7 +29,10 @@ Sentinel workbook for Microsoft Defender Attack Surface Reduction (ASR) rules. I
 ## 🛡️ ASR Detections
 Grid. Thresholds on `Severity` (High red, Medium orange, Low yellow), Bar renderer on `Hits`.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -60,7 +63,10 @@ Block = the action was stopped. Audit = the rule would have stopped it but is on
 ## 📊 ASR Overview Tiles
 Tiles: Title = `Metric`, Left = `Value`.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -87,7 +93,10 @@ union
 ## 📏 ASR Hits by Rule
 Bar chart (or Categorical bar for horizontal). Series colors: Block red, Audit gray.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -111,7 +120,10 @@ The most useful chart here: it shows which rules fire most and whether they're b
 ## 🥧 Block vs Audit
 Pie chart. Colors: Block red, Audit gray.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -132,7 +144,10 @@ ASR
 ## 🥧 ASR by Severity
 Pie chart. Colors: High red, Medium orange, Low yellow.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -156,7 +171,10 @@ Blocks only, so audits don't inflate it.
 ## 📈 ASR Hits Over Time
 Time chart.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -182,7 +200,10 @@ Top 5 rules, everything else grouped as Other. Change `1h` to `1d` for ranges ov
 ## ⚙️ Top Triggering Processes
 Grid. Bar renderer on `Hits`.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -210,7 +231,10 @@ The processes setting off ASR rules. Use it to spot attack tooling, or legitimat
 ## 💻 Top Devices
 Grid. Bar renderer on `Hits`.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);
@@ -238,7 +262,10 @@ Devices with repeated high-impact blocks are worth a run through Device Investig
 ## 🎯 Audit-Only Rules
 Grid.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighRules = dynamic(["Ransomware", "ExecutableEmailContent", "OfficeChildProcess", "ScriptExecutableDownload",
     "PsexecWmiChildProcess", "VulnerableSignedDriver", "PersistenceThroughWmi", "SafeModeReboot"]);

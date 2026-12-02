@@ -25,7 +25,10 @@ The KPI Metrics tab of the Security Operations Workbook: SOC optimization. It lo
 ## 📊 KPI Summary
 Tiles. Title: `Metric`, Left: `Value`.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let Inc = SecurityIncident
     | where TimeGenerated {TimeRange}
     | where CreatedTime {TimeRange}
@@ -59,7 +62,10 @@ Inc
 ## ⏱️ Response Times by Severity
 Grid.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -83,7 +89,10 @@ SecurityIncident
 ## 📈 MTTA & MTTR Trend
 Line chart. Weekly, by the week the incident was created.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -101,7 +110,10 @@ SecurityIncident
 ## 📉 Created vs. Closed
 Line chart. If Created stays above Closed, the backlog is growing.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let Inc = SecurityIncident
     | where TimeGenerated {TimeRange}
     | summarize arg_max(TimeGenerated, *) by IncidentNumber;
@@ -115,7 +127,10 @@ union
 ## 👥 Analyst Workload
 Grid.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -142,7 +157,10 @@ SecurityIncident
 ## 📂 Incidents by Analyst and Status
 Bar chart, stacked by status.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -155,7 +173,10 @@ SecurityIncident
 ## 🏷️ Classification Rates
 Pie chart. Closed incidents only.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 SecurityIncident
 | where TimeGenerated {TimeRange}
 | where CreatedTime {TimeRange}
@@ -172,7 +193,10 @@ SecurityIncident
 ## 🔧 Tuning Candidates
 Grid. Detections closed at least 5 times, ranked by how often they turn out benign or false. A high noise rate is a tuning task: feed it back into the analytics rule or its exclusions.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let MinClosed = 5;
 SecurityIncident
 | where TimeGenerated {TimeRange}

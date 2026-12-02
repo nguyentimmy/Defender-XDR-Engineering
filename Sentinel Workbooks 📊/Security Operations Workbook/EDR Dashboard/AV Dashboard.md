@@ -31,7 +31,10 @@ Sentinel workbook for Microsoft Defender antivirus detections, EDR tampering and
 ## 🛡️ Antivirus Detections
 Grid
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceEvents
 | where TimeGenerated {TimeRange}
@@ -90,7 +93,10 @@ DeviceEvents
 ## 🥧 AV Detections by Severity
 Pie chart. Series colors: Critical red, High orange, Medium yellow, Low green.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceEvents
 | where TimeGenerated {TimeRange}
@@ -120,7 +126,10 @@ DeviceEvents
 ## 🦠 AV Overview Tiles
 Tiles: Title = `Metric`, Left = `Value`
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let AV = DeviceEvents
     | where TimeGenerated {TimeRange}
@@ -141,7 +150,10 @@ union
 ## 📈 AV Detections Over Time
 Time chart
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let AV = DeviceEvents
     | where TimeGenerated {TimeRange}
@@ -158,7 +170,10 @@ AV
 ## 🧬 Top Detected Threats
 Grid: Bar renderer on `Detections`, Date/Time renderer on `FirstSeen` and `LastSeen`
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceEvents
 | where TimeGenerated {TimeRange}
@@ -179,7 +194,10 @@ Grid: Date/Time renderer on `LastSeen`
 
 Each file in an antivirus alert with the verdict and remediation state automated investigation (AIR) recorded for it. **⚪ No AIR action** usually means AIR isn't on for that device's group. Rows that need a look sort first.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let AvAlerts = AlertInfo
     | where TimeGenerated {TimeRange}
@@ -228,7 +246,10 @@ AlertEvidence
 ## 🥷 EDR Evasions
 Grid
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let EdrProcesses = dynamic([
     "MsMpEng.exe", "MsSense.exe", "SenseIR.exe", "SenseCncProxy.exe",
@@ -427,7 +448,10 @@ union isfuzzy=true
 ## 💓 Defender Health
 Grid
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetDevice = trim(" ", "{DeviceName}");
 let Lookback = 30d;
 let MDE = DeviceInfo
@@ -525,7 +549,10 @@ Defender only marks a sensor Inactive after about 7 days without contact, so the
 ## 🖥️ Device Overview
 Tiles: Title = `Metric`, Left = `Value`
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetDevice = trim(" ", "{DeviceName}");
 let Lookback = 30d;
 let MDE = DeviceInfo
@@ -579,7 +606,10 @@ H
 ## 🟢 Active vs Inactive Sensors
 Pie chart. Colors: Active green, Inactive red, Impaired orange, Unknown gray.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceInfo
 | where TimeGenerated {TimeRange}
@@ -599,7 +629,10 @@ Onboarded devices only. Devices without a sensor are in **Onboarded vs Not Onboa
 ## 🥧 Onboarding Status
 Pie chart. Colors: Onboarded green, Not Onboarded orange, Unsupported red, Insufficient Info gray.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceInfo
 | where TimeGenerated {TimeRange}
@@ -618,7 +651,10 @@ DeviceInfo
 ## 🧩 Onboarded vs Not Onboarded
 Pie chart. Colors: Onboarded green, Not Onboarded orange.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetDevice = tolower(trim(" ", "{DeviceName}"));
 let Lookback = 30d;
 let MDE = DeviceInfo
@@ -659,7 +695,10 @@ Grid
 
 Every machine without a Defender sensor in the last 30 days, from two sources: machines sending Azure Monitor heartbeats that don't match a Defender device, and devices Defender discovered on the network but isn't protecting. Devices are matched on short hostname.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetDevice = tolower(trim(" ", "{DeviceName}"));
 let Lookback = 30d;
 let MDE = DeviceInfo

@@ -31,7 +31,10 @@ The SIEM Dashboard tab of the Security Operations Workbook covers the health of 
 ## 📊 Ingestion Summary
 Tiles. Title: `Metric`, Left: `Value`.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let PricePerGB = 5.2;           // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
 let AnalyticsRetention = 0.10;  // analytics retention beyond 90 days, $/GB/month
 let LakeStorage = 0.026;        // data lake storage, $/GB/month (billed after 6:1 compression)
@@ -67,7 +70,10 @@ print Rows = pack_array(
 ## 📈 Daily Ingestion by Table
 Column chart, stacked. Billable data only.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let Top = Usage
     | where TimeGenerated {TimeRange}
     | where IsBillable == true
@@ -85,7 +91,10 @@ Usage
 ## 💹 Daily Cost Trend
 Line chart. Last 60 days of daily ingestion cost against the expected cost (weekly pattern included) and a spike threshold. Days where **Daily Cost** climbs above **Spike Threshold** are cost spikes; check **🚨 Ingestion Anomalies** and **🖥️ Top Noisy Sources** for the cause.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let PricePerGB = 5.2;   // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
 Usage
 | where TimeGenerated > startofday(ago(60d))
@@ -102,7 +111,10 @@ Usage
 ## 📈 Daily Cost by Table
 Line chart. Daily ingestion cost for the 5 most expensive tables over the selected range, everything else grouped as Other. A table whose line jumps is the one driving a spike.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let PricePerGB = 5.2;
 let Top = Usage
     | where TimeGenerated {TimeRange}
@@ -121,7 +133,10 @@ Usage
 ## 🔝 Top Tables
 Grid. Compares the selected range with the same-length period before it.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let PricePerGB = 5.2;
 let Start = {TimeRange:start};
 let End = {TimeRange:end};
@@ -150,7 +165,10 @@ Cur
 ## 💰 Monthly Cost
 Grid. Billable ingestion, ingestion cost, retention cost and total cost per calendar month for the last 12 months. The current month is month to date.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let PricePerGB = 5.2;           // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
 let AnalyticsRetention = 0.10;  // analytics retention beyond 90 days, $/GB/month
 let LakeStorage = 0.026;        // data lake storage, $/GB/month (billed after 6:1 compression)
@@ -200,7 +218,10 @@ az monitor log-analytics workspace table list -g <resource-group> --workspace-na
   | awk '{printf "    \"%s\", %s, %s,\n", $1, $2, $3}'
 ```
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let PricePerGB          = 5.2;    // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
 let AnalyticsRetention  = 0.10;   // analytics retention beyond 90 days, $/GB/month
 let LakeStorage         = 0.026;  // data lake storage, $/GB/month (billed after 6:1 compression)
@@ -260,7 +281,10 @@ Free tables still show retention cost: ingestion is free, retention past 90 days
 ## 🚨 Ingestion Anomalies
 Grid. Daily volume per table over 30 days, flagged where the last 3 days fall outside the expected range. A drop is often a broken connector; a spike is often a misconfigured source or noisy new logging.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 Usage
 | where TimeGenerated > ago(30d)
 | where IsBillable == true
@@ -279,7 +303,10 @@ Usage
 ## 🖥️ Top Noisy Sources
 Grid. Last 24 hours. Shows which machines or appliances drive volume in each table.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 union withsource = Table isfuzzy = true
     SecurityEvent, Syslog, CommonSecurityLog, Event, W3CIISLog,
     DeviceProcessEvents, DeviceNetworkEvents, DeviceFileEvents, DeviceEvents, DeviceRegistryEvents, DeviceImageLoadEvents
@@ -293,7 +320,10 @@ union withsource = Table isfuzzy = true
 ## ⏱️ Last Seen per Table
 Grid. Edit the list to match the tables your detections depend on. `MaxMinutes` is how long a table can be quiet before it's flagged.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let Expected = datatable(Table:string, MaxMinutes:long) [
     "SigninLogs", 60, "AADNonInteractiveUserSignInLogs", 60, "AuditLogs", 120, "OfficeActivity", 120,
     "SecurityEvent", 60, "DeviceProcessEvents", 30, "DeviceNetworkEvents", 30, "DeviceEvents", 60,
@@ -319,7 +349,10 @@ Expected
 ## 🔌 Connector Health
 Grid. Needs `SentinelHealth` turned on.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 SentinelHealth
 | where TimeGenerated {TimeRange}
 | where SentinelResourceType == "Data connector"
@@ -337,7 +370,10 @@ SentinelHealth
 ## 📉 Silent Sources
 Grid. Sources that sent data in the 7 days before yesterday but nothing in the last 24 hours. Common causes: a decommissioned server, a stopped agent or a firewall that lost its Syslog target.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 union withsource = Table isfuzzy = true SecurityEvent, Syslog, CommonSecurityLog, Event, W3CIISLog
 | where TimeGenerated > ago(8d)
 | extend Source = tolower(coalesce(column_ifexists("DeviceName", ""), column_ifexists("Computer", "")))
@@ -352,7 +388,10 @@ union withsource = Table isfuzzy = true SecurityEvent, Syslog, CommonSecurityLog
 ## 🐢 Ingestion Latency
 Grid. Last 6 hours. Late data delays every scheduled rule that reads it: a rule that runs every 5 minutes can miss events that arrive 20 minutes late.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 union withsource = Table isfuzzy = true
     SigninLogs, AuditLogs, OfficeActivity, SecurityEvent, DeviceProcessEvents, DeviceNetworkEvents,
     EmailEvents, CommonSecurityLog, Syslog, SecurityAlert
@@ -371,7 +410,10 @@ union withsource = Table isfuzzy = true
 ## 🫀 Agent Heartbeat
 Grid. Azure Monitor Agent machines, worst first.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 Heartbeat
 | where TimeGenerated > ago(7d)
 | summarize arg_max(TimeGenerated, Category, Version, OSType, OSName, ComputerIP, ResourceGroup) by Computer
@@ -384,7 +426,10 @@ Heartbeat
 ## ⚠️ Rule & Automation Failures
 Grid. Needs `SentinelHealth` turned on. Only rules with at least one failure or warning in the range.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 SentinelHealth
 | where TimeGenerated {TimeRange}
 | where SentinelResourceType in ("Analytics Rule", "Automation rule")

@@ -41,7 +41,10 @@ Sentinel workbook that runs the daily threat hunts from this repo, each in its o
 ## 🧅 HTTP + Tor Downloads
 Grid. Only sees cleartext HTTP. Pulls the Tor exit node list live from the Tor Project.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let ExecutableFileExtensions = dynamic([
     "bat", "cmd", "com", "cpl", "dll", "ex", "exe",
@@ -144,7 +147,10 @@ DeviceNetworkEvents
 ## 🧰 LOLBin Abuse
 Grid. Rows marked 🔴 are the high-confidence techniques.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let MgmtPaths = dynamic([
     "\\Windows\\CCM\\",
@@ -282,7 +288,10 @@ DeviceProcessEvents
 ## 📂 Remote File Drops
 Grid. More than 4 executables dropped to remote paths by a PsExec-style tool in a 10-minute window.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let FileThreshold = 4;          // min distinct remote paths in the window
 let TimeWindowBin = 10m;
@@ -374,7 +383,10 @@ DeviceFileEvents
 ## 🔑 Sensitive Config File Downloads
 Grid. Malicious IPs come from Sentinel TI plus live abuse.ch Feodo, SSLBL and blocklist.de feeds.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetDevice = trim(" ", "{DeviceName}");
 let TI_IPs = ThreatIntelligenceIndicator
     | where TimeGenerated > ago(30d)
@@ -506,7 +518,10 @@ DeviceNetworkEvents
 ## 🕸️ Webshell Detection
 Grid. Needs IIS logs (W3CIISLog). The Hostname filter matches the IIS server's `Computer` name.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 // --- Command execution patterns (non-capturing groups) ---
 let CmdPatterns = "(?i)(?:net(?:1)?(?:\\.exe)?(?:%20|\\s|\\+)+(?:user|group|localgroup|view|share))|(?:cmd(?:\\.exe)?(?:%20|\\s|\\+)+/c)|(?:powershell(?:\\.exe)?)|(?:whoami)|(?:ipconfig)|(?:systeminfo)|(?:tasklist)|(?:certutil)|(?:bitsadmin)|(?:nltest)|(?:wmic)|(?:reg(?:\\.exe)?(?:%20|\\s|\\+)+query)";
@@ -575,7 +590,10 @@ W3CIISLog
 ## 🥷 EDR Evasions
 Grid. `AntivirusScanCancelled` and `AntivirusEmergencyUpdatesInstalled` in section 8 can be noisy; remove them if needed.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let EdrProcesses = dynamic([
     "MsMpEng.exe", "MsSense.exe", "SenseIR.exe", "SenseCncProxy.exe",
@@ -772,7 +790,10 @@ union isfuzzy=true
 ## ⚡ Highly Executed PowerShell from External Sources
 Grid. Tune the trusted-domain list to your environment.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 DeviceProcessEvents
 | where TimeGenerated {TimeRange}
@@ -907,7 +928,10 @@ DeviceProcessEvents
 ## ⚙️ Rare Process As Service
 Grid. Requires a populated `KnownProcesses` watchlist, or everything `services.exe` spawns will show.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let WhiteList = materialize(_GetWatchlist('KnownProcesses') | project ProcessName = tolower(replace_string(trim(" ", tostring(processName)), " ", "")));
 let KnownProc = toscalar(WhiteList | summarize make_set(ProcessName));
@@ -980,7 +1004,10 @@ DeviceImageLoadEvents
 ## 🖥️ Unapproved Remote Access Tools
 Grid. TeamViewer and BeyondTrust are excluded as approved; edit the exclusion lists to match your sanctioned tools.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let HighAbuseTools = dynamic([
     "anydesk.exe", "rustdesk.exe", "quickassist.exe", "msra.exe",
@@ -1055,7 +1082,10 @@ DeviceProcessEvents
 ## 📎 Malicious Attachments
 Grid. Pulls recent hashes live from abuse.ch MalwareBazaar. Needs the Defender for Office 365 email tables.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 // === MalwareBazaar - recent SHA256 hashes ===
 let MalwareHashes = materialize(
@@ -1145,7 +1175,10 @@ MaliciousAttachments
 ## 📲 MFA Spamming
 Grid. 5+ denied prompts within 10 minutes. `UserCaved` = the user eventually approved one.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 let SpamWindow = 10m;
 let MinFailedAttempts = 5;
@@ -1271,7 +1304,10 @@ SigninLogs
 ## ☠️ Sign-In From IOC
 Grid. Malicious IPs come from Sentinel TI plus live Feodo C2 and blocklist.de feeds.
 
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
 ```kql
+// Time range: Set in query (uses its own lookback)
 let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
 // === Sentinel Threat Intel IPs ===
 let TI_IPs = ThreatIntelligenceIndicator

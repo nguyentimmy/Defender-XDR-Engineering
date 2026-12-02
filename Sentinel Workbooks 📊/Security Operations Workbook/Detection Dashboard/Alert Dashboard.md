@@ -26,7 +26,10 @@ The **Alert Dashboard** group of the Detection Dashboard tab: an at-a-glance vie
 ## 🚨 Alerts
 Grid. Sorted by severity, then newest first.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UserSearch = tolower(trim(" ", "{UserName}"));
 let UserLocal = tostring(split(UserSearch, "@")[0]);
@@ -78,7 +81,10 @@ SecurityAlert
 ## 🥧 Detection by Severity
 Pie chart. Series colors: High red, Medium orange, Low yellow, Informational gray.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UserSearch = tolower(trim(" ", "{UserName}"));
 let UserLocal = tostring(split(UserSearch, "@")[0]);
@@ -100,7 +106,10 @@ A
 ## 🎯 Detections by Tactic
 Bar chart. Alerts with several tactics count once toward each.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UserSearch = tolower(trim(" ", "{UserName}"));
 let UserLocal = tostring(split(UserSearch, "@")[0]);
@@ -123,7 +132,10 @@ A
 ## ⚙️ Processes On Device
 Time chart. Top 5 processes by run count, everything else grouped as Other.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let P = DeviceProcessEvents
     | where TimeGenerated {TimeRange}
@@ -138,7 +150,10 @@ P
 ## 📂 Alert Status
 Pie chart. Colors: New red/orange, InProgress yellow, Resolved green.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UserSearch = tolower(trim(" ", "{UserName}"));
 let UserLocal = tostring(split(UserSearch, "@")[0]);
@@ -157,7 +172,10 @@ A
 ## 🔟 Top 10 Alert Types
 Grid. Bar renderer on `Count`, Thresholds on `Severity`, Date/Time on `FirstSeen` and `LastSeen`.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UserSearch = tolower(trim(" ", "{UserName}"));
 let UserLocal = tostring(split(UserSearch, "@")[0]);
@@ -194,7 +212,10 @@ A
 ## 📈 Alerts Over Time by Severity
 Time chart. Same severity colors as the pie. Change `1h` to `1d` for ranges over about 3 days.
 
+⏱️ **Time range:** TimeRange parameter.
+
 ```kql
+// Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
 let UserSearch = tolower(trim(" ", "{UserName}"));
 let UserLocal = tostring(split(UserSearch, "@")[0]);
