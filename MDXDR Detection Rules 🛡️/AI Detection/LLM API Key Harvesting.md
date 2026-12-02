@@ -8,6 +8,9 @@
 
 From panel 15. Searching for LLM API keys, sweeping a disk for `.env` files, or reading, copying or uploading Claude, Codex or Copilot credential files.
 
+<details>
+<summary>📜 Show KQL (25 lines)</summary>
+
 ```kql
 let KeyPrefixes = @"sk-(ant|proj|or)-";
 let KeyNames = dynamic([
@@ -35,6 +38,8 @@ DeviceProcessEvents
 | project Timestamp, DeviceId, DeviceName, ReportId, Pattern, AccountName, AccountUpn = InitiatingProcessAccountUpn,
           FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

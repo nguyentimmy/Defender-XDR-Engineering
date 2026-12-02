@@ -64,6 +64,9 @@ Headline counts for the matching messages. **⚠️ Threats Still in Inbox** is 
 
 ⏱️ **Time range:** TimeRange parameter.
 
+<details>
+<summary>📜 Show KQL (50 lines)</summary>
+
 ```kql
 // Time range: TimeRange parameter
 let Sender = trim(@"\s+", "{EmailSender:escape}");
@@ -117,6 +120,8 @@ Msgs
 | project Metric = tostring(Rows.Metric), Value = tolong(Rows.Value)
 ```
 
+</details>
+
 ---
 
 ## 📈 Delivery Over Time
@@ -126,6 +131,9 @@ Matching deliveries over the time range, split by verdict. A tight spike to many
 **Visualization:** Time chart
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (15 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -145,6 +153,8 @@ EmailEvents
 | render timechart
 ```
 
+</details>
+
 ---
 
 ## 👥 Recipients
@@ -154,6 +164,9 @@ One row per recipient, ranked by exposure: reached the URL, click blocked, still
 **Visualization:** Grid
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (43 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -201,6 +214,8 @@ Msgs
           FirstReceived, LastReceived
 ```
 
+</details>
+
 **💡 Tips**
 
 - 🔴 **Reached URL**: revoke sessions and check sign-ins in **User Investigation** for the time after **LastClick**.
@@ -215,6 +230,9 @@ Every matching delivery, one row per recipient, with the verdict, delivery locat
 **Visualization:** Grid
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (43 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -262,6 +280,8 @@ Msgs
           SenderIPv4, UrlCount, AttachmentCount, Clicks, Reached, PostDelivery, NetworkMessageId, InternetMessageId
 ```
 
+</details>
+
 **💡 Tips**
 
 - **SenderFromAddress ≠ SenderMailFromAddress** with a DMARC fail is classic spoofing. A pass on all three from a lookalike domain is a registered phishing domain.
@@ -276,6 +296,9 @@ Every link in the matching messages, with how many messages carried it and how o
 **Visualization:** Grid
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (30 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -310,6 +333,8 @@ EmailUrlInfo
 | project Status, UrlDomain, Url, FoundIn, Messages, Clicks, Reached, BlockedClicks, Clickers
 ```
 
+</details>
+
 ---
 
 ## 📎 Attachments
@@ -319,6 +344,9 @@ Every attachment in the matching messages, checked against the device tables. **
 **Visualization:** Grid
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (37 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -360,6 +388,8 @@ Files
 | project Risk, FileName, FileType, SHA256, Messages, Recipients, ThreatTypes, DetectionMethods, DevicesWithFile, DevicesExecuted, Devices
 ```
 
+</details>
+
 ---
 
 ## 🖱️ Clicks
@@ -369,6 +399,9 @@ Every Safe Links click on a link from the matching messages, including clicks af
 **Visualization:** Grid
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (20 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -393,6 +426,8 @@ UrlClickEvents
 | project TimeGenerated, Result, AccountUpn, Url, ActionType, IsClickedThrough, IPAddress, Workload, ThreatTypes, DetectionMethods, NetworkMessageId
 ```
 
+</details>
+
 ---
 
 ## 🧹 Post-Delivery Actions
@@ -402,6 +437,9 @@ Everything that happened to the matching messages after they were delivered: ZAP
 **Visualization:** Grid
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (19 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -425,6 +463,8 @@ EmailPostDeliveryEvents
           ThreatTypes, DetectionMethods, NetworkMessageId
 ```
 
+</details>
+
 ---
 
 ## 📤 Sender Profile
@@ -434,6 +474,9 @@ EmailPostDeliveryEvents
 **Visualization:** Grid
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (34 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -471,6 +514,8 @@ EmailEvents
 | project SenderFromAddress, Flags, FirstSeen, LastSeen, Messages, Recipients, Threats, DmarcFails, DisplayNames,
           MailFromDomains, SenderIPs, Directions
 ```
+
+</details>
 
 **💡 Tips**
 

@@ -59,6 +59,9 @@ A high `OccurrenceCount` on the same command across devices or sessions raises p
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (146 lines)</summary>
+
 ```kql
 // ============================================================
 // Highly Suspicious Execution on Powershell
@@ -207,6 +210,8 @@ DeviceProcessEvents
     AccountCustomEntity = AccountName
 | sort by RiskScore desc, OccurrenceCount desc
 ```
+
+</details>
 
 ---
 

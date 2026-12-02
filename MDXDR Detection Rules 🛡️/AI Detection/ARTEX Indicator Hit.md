@@ -8,6 +8,9 @@
 
 Any high-confidence ARTEX marker in web, sign-in or endpoint data. Each of these names ARTEX or is unique to its operators, so one hit is enough to alert. Generic agent user agents (norma, HexStrike) are left out of the rule and shown in panel 17 instead.
 
+<details>
+<summary>📜 Show KQL (50 lines)</summary>
+
 ```kql
 let UAs = @"(?i)artex|scopeweaver|spa-api-recon";
 let WebMarkers = @"(?i)zzz-nonexistent-xyz123|zzz_nonexistent_abc\.txt|notexist-xyz|artex[_-]?probe|artex_write_probe|artx_persist_ok|artex_control_marker_zz9q|%artex_probe_unset%|callback\?code=aaaa&state=notvalidb64";
@@ -60,6 +63,8 @@ union isfuzzy=true
             Samples = make_set(Detail, 5)
          by Source, IPAddress, HostName, Account
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

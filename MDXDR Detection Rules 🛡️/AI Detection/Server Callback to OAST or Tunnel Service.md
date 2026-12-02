@@ -8,6 +8,9 @@
 
 A server reached an out-of-band testing service (interactsh, Burp Collaborator, DNS loggers, webhook bins) or ran a tunnel client (ngrok, Cloudflare quick tunnels). Agents use callbacks to confirm an exploit worked, and tunnels to expose a console or C2.
 
+<details>
+<summary>📜 Show KQL (22 lines)</summary>
+
 ```kql
 let Destinations = dynamic(["interact.sh", "oast.fun", "oast.live", "oast.me", "oast.online", "oast.pro", "oast.site",
     "oastify.com", "burpcollaborator.net", "dnslog.cn", "ceye.io", "requestrepo.com", "webhook.site", "requestbin.net", "pipedream.net",
@@ -32,6 +35,8 @@ union
                   Process = FileName, CommandLine = ProcessCommandLine, AccountUpn = InitiatingProcessAccountUpn)
 | where DeviceId in (Servers)
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

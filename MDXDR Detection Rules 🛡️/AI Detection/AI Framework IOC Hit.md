@@ -8,6 +8,9 @@
 
 Any medium- or high-confidence indicator from ThreatDefence's combined feed (IPs, domains, file hashes and high-confidence user agents for all seven frameworks) in device, sign-in or web data. Rule 4 keeps the ARTEX-specific probe markers and host artifacts; this rule adds the other frameworks and pulls the feed live, so it stays current without edits.
 
+<details>
+<summary>📜 Show KQL (51 lines)</summary>
+
 ```kql
 let Feed = externaldata(value:string, type:string, confidence:string, context:string, actor:string,
         source:string, source_url:string, reported:string, review_by:string, framework:string)
@@ -61,6 +64,8 @@ union isfuzzy=true
 | extend Severity = iff(SevRank == 1, "High", "Medium")
 | project-away SevRank
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

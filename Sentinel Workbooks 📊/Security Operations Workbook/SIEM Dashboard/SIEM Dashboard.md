@@ -54,6 +54,9 @@ Tiles. Title: `Metric`, Left: `Value`.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
+<details>
+<summary>📜 Show KQL (29 lines)</summary>
+
 ```kql
 // Time range: Set in query (uses its own lookback)
 let PricePerGB = 5.2;           // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
@@ -86,12 +89,17 @@ print Rows = pack_array(
 | project Metric = tostring(Row.Metric), Value = tostring(Row.Value)
 ```
 
+</details>
+
 **💾 Retention Cost** is the steady-state monthly cost once the workspace has filled its full retention, with retention auto-detected from the age of the oldest `Usage` record. **🏞️ Retention with Data Lake** keeps the same total retention but with only 90 days in analytics. For per-table numbers, see **💵 Overall Cost** below.
 
 ## 📈 Daily Ingestion by Table
 Column chart, stacked. Billable data only.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (13 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -109,10 +117,15 @@ Usage
 | render columnchart
 ```
 
+</details>
+
 ## 💹 Daily Cost Trend
 Line chart. Last 60 days of daily ingestion cost against the expected cost (weekly pattern included) and a spike threshold. Days where **Daily Cost** climbs above **Spike Threshold** are cost spikes; check **🚨 Ingestion Anomalies** and **🖥️ Top Noisy Sources** for the cause.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (12 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -129,10 +142,15 @@ Usage
 | render timechart
 ```
 
+</details>
+
 ## 📈 Daily Cost by Table
 Line chart. Daily ingestion cost for the 5 most expensive tables over the selected range, everything else grouped as Other. A table whose line jumps is the one driving a spike.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (14 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -151,10 +169,15 @@ Usage
 | render timechart
 ```
 
+</details>
+
 ## 🔝 Top Tables
 Grid. Compares the selected range with the same-length period before it.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (24 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -183,10 +206,15 @@ Cur
 | project Table = DataType, Solution, GB = round(GB, 3), PctOfTotal, PrevGB = round(PrevGB, 3), Change, EstCost
 ```
 
+</details>
+
 ## 💰 Monthly Cost
 Grid. Billable ingestion, ingestion cost, retention cost and total cost per calendar month for the last 12 months. The current month is month to date.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (35 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -226,6 +254,8 @@ Monthly
 | project Month = format_datetime(Month, "yyyy-MM"), GB = round(GB, 1), IngestionCost, RetentionCost, TotalCost, Change, Note
 ```
 
+</details>
+
 **RetentionCost** is estimated from the monthly volumes in `Usage`: data older than 3 months is billed as analytics retention until `AnalyticsDays`, then as data lake storage until `TotalDays`. It only counts data still in `Usage`, so the oldest months may show less retention than you actually paid. Retention is auto-detected from the oldest `Usage` record; set `TotalDays` higher only if you also keep data in the data lake.
 
 ## 💵 Overall Cost
@@ -240,6 +270,9 @@ az monitor log-analytics workspace table list -g <resource-group> --workspace-na
 ```
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (44 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -288,6 +321,8 @@ union
           Tip, Solutions
 ```
 
+</details>
+
 | Column | Meaning |
 |---|---|
 | 💳 / 🆓 **Plan** | Billable ingestion, or free to ingest (some Microsoft and Defender data) |
@@ -303,6 +338,9 @@ Free tables still show retention cost: ingestion is free, retention past 90 days
 Grid. Daily volume per table over 30 days, flagged where the last 3 days fall outside the expected range. A drop is often a broken connector; a spike is often a misconfigured source or noisy new logging.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (14 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -321,10 +359,15 @@ Usage
 | sort by Day desc, Table asc
 ```
 
+</details>
+
 ## 🖥️ Top Noisy Sources
 Grid. Last 24 hours. Shows which machines or appliances drive volume in each table.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (9 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -338,10 +381,15 @@ union withsource = Table isfuzzy = true
 | top 25 by MB desc
 ```
 
+</details>
+
 ## ⏱️ Last Seen per Table
 Grid. Edit the list to match the tables your detections depend on. `MaxMinutes` is how long a table can be quiet before it's flagged.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (21 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -367,10 +415,15 @@ Expected
 | project Table, Status, MinutesSince, MaxMinutes, LastIngested, LastEvent
 ```
 
+</details>
+
 ## 🔌 Connector Health
 Grid. Needs `SentinelHealth` turned on.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (13 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -388,10 +441,15 @@ SentinelHealth
           LastEvent = TimeGenerated, Reason, Description
 ```
 
+</details>
+
 ## 📉 Silent Sources
 Grid. Sources that sent data in the 7 days before yesterday but nothing in the last 24 hours. Common causes: a decommissioned server, a stopped agent or a firewall that lost its Syslog target.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (10 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -406,10 +464,15 @@ union withsource = Table isfuzzy = true SecurityEvent, Syslog, CommonSecurityLog
 | project Table, Source, HoursSilent, LastSeen, EventsPriorWeek
 ```
 
+</details>
+
 ## 🐢 Ingestion Latency
 Grid. Last 6 hours. Late data delays every scheduled rule that reads it: a rule that runs every 5 minutes can miss events that arrive 20 minutes late.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (14 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -428,10 +491,15 @@ union withsource = Table isfuzzy = true
 | project Table, Status, AvgMin, P95Min, MaxMin, Events
 ```
 
+</details>
+
 ## 🫀 Agent Heartbeat
 Grid. Azure Monitor Agent machines, worst first.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (8 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -444,10 +512,15 @@ Heartbeat
 | project Computer, Status, MinutesSince, LastHeartbeat = TimeGenerated, Agent = Category, Version, OSType, OSName, ComputerIP, ResourceGroup
 ```
 
+</details>
+
 ## ⚠️ Rule & Automation Failures
 Grid. Needs `SentinelHealth` turned on. Only rules with at least one failure or warning in the range.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (15 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -466,3 +539,5 @@ SentinelHealth
 | project Rule = SentinelResourceName, Type = SentinelResourceType, Kind = SentinelResourceKind, Health, Issues, Runs,
           LastIssue, Reasons, LatestStatus = Status, Description
 ```
+
+</details>

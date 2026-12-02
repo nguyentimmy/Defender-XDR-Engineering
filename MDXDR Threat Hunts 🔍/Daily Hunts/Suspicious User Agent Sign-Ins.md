@@ -43,6 +43,9 @@ Tunable: `Lookback` (1 day), `RareUserCount` (3), `AllowedIPs`, `AllowedAgents`.
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (77 lines)</summary>
+
 ```kql
 let Lookback = 1d;
 let RareUserCount = 3;
@@ -122,6 +125,8 @@ Signins
           UserAgent, AgentType, Attempts, Users, Successes, SignedInUsers, PasswordValidHits, PasswordValidUsers,
           BadPassword, Lockouts, TargetedUsers, Apps, Resources, ClientApps, LegacyAuth, SignInTypes, FailureReasons
 ```
+
+</details>
 
 ---
 

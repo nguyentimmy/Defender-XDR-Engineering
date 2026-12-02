@@ -52,6 +52,9 @@ Grid. Thresholds on `Severity` (High red, Medium orange, Low yellow), Bar render
 
 ⏱️ **Time range:** TimeRange parameter.
 
+<details>
+<summary>📜 Show KQL (24 lines)</summary>
+
 ```kql
 // Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
@@ -79,12 +82,17 @@ ASR
 | project-away SevOrder
 ```
 
+</details>
+
 Block = the action was stopped. Audit = the rule would have stopped it but is only in audit mode.
 
 ## 📊 ASR Overview Tiles
 Tiles: Title = `Metric`, Left = `Value`.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (22 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -111,10 +119,15 @@ union
 | project Metric, Value
 ```
 
+</details>
+
 ## 📏 ASR Hits by Rule
 Bar chart (or Categorical bar for horizontal). Series colors: Block red, Audit gray.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (17 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -136,12 +149,17 @@ ASR
 | order by Hits desc
 ```
 
+</details>
+
 The most useful chart here: it shows which rules fire most and whether they're blocking or just auditing.
 
 ## 🥧 Block vs Audit
 Pie chart. Colors: Block red, Audit gray.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (16 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -162,10 +180,15 @@ ASR
 | summarize Hits = count() by Mode
 ```
 
+</details>
+
 ## 🥧 ASR by Severity
 Pie chart. Colors: High red, Medium orange, Low yellow.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (17 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -187,12 +210,17 @@ ASR
 | summarize Hits = count() by Severity
 ```
 
+</details>
+
 Blocks only, so audits don't inflate it.
 
 ## 📈 ASR Hits Over Time
 Time chart.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (19 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -216,12 +244,17 @@ ASR
 | render timechart
 ```
 
+</details>
+
 Top 5 rules, everything else grouped as Other. Change `1h` to `1d` for ranges over about 3 days.
 
 ## ⚙️ Top Triggering Processes
 Grid. Bar renderer on `Hits`.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (21 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -247,12 +280,17 @@ ASR
 | top 15 by Hits desc
 ```
 
+</details>
+
 The processes setting off ASR rules. Use it to spot attack tooling, or legitimate apps that need an exclusion.
 
 ## 💻 Top Devices
 Grid. Bar renderer on `Hits`.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (21 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -278,12 +316,17 @@ ASR
 | take 15
 ```
 
+</details>
+
 Devices with repeated high-impact blocks are worth a run through Device Investigation.
 
 ## 🎯 Audit-Only Rules
 Grid.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (22 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -309,5 +352,7 @@ ASR
 | extend TopProcesses = strcat_array(TopProcesses, ", ")
 | sort by Severity asc, Audits desc
 ```
+
+</details>
 
 Rules that are only auditing. Few processes and few devices usually means the rule is safe to switch to Block. Many legitimate processes means it needs exclusions first.

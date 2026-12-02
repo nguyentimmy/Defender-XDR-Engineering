@@ -8,6 +8,9 @@
 
 A web server returned a sensitive file with a 2xx response. Treat every alert as a possible secret exposure.
 
+<details>
+<summary>📜 Show KQL (17 lines)</summary>
+
 ```kql
 let Allowlist = dynamic([]);   // internal scanners that are expected to hit these paths
 let SensitivePaths = @"(?i)(/\.env|/\.git(/|$)|/\.aws/|/\.ssh/|/\.htpasswd|/\.npmrc|/\.dockercfg|/\.docker/|/\.kube/|wp-config\.php|/web\.config|/appsettings(\.\w+)?\.json|id_rsa|\.(sql|bak)$)";
@@ -27,6 +30,8 @@ W3CIISLog
          by SourceIP = cIP, WebServer = Computer
 | extend FirstPath = tostring(Paths[0])
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

@@ -25,6 +25,9 @@ Only relevant if you use Cognito user pools or identity pools.
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (23 lines)</summary>
+
 ```kql
 let Lookback = 30d;
 union isfuzzy=true
@@ -50,6 +53,8 @@ union isfuzzy=true
                   Errors = Calls, Detail, Agents)
 | sort by Start desc
 ```
+
+</details>
 
 ---
 

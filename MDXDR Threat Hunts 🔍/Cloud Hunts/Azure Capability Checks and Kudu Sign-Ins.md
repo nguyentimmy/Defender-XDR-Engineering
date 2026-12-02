@@ -27,6 +27,9 @@ Backup and deployment tools do the first two legitimately, so start with callers
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (32 lines)</summary>
+
 ```kql
 let Lookback = 14d;
 let Writes = StorageBlobLogs
@@ -61,6 +64,8 @@ union isfuzzy=true
         | project Start, Signal = "🖥️ New Kudu or FTP address", Caller, Source, Count, Targets, Agents)
 | sort by Start desc
 ```
+
+</details>
 
 ---
 

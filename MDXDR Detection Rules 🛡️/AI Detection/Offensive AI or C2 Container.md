@@ -8,6 +8,9 @@
 
 From panel 16. Docker or Podman pulling or running an offensive AI agent (ARTEX, AntiFox, ScopeWeaver, Cairn, PentAGI, Strix and similar) or a C2 framework (Sliver, Empire, Mythic, Havoc, Covenant, Metasploit).
 
+<details>
+<summary>📜 Show KQL (11 lines)</summary>
+
 ```kql
 let ContainerCli = dynamic(["docker", "docker.exe", "podman", "podman.exe", "nerdctl", "docker-compose", "docker-compose.exe"]);
 let OffensiveImages = @"(?i)artex|antifox|scopeweaver|scopesentry|pentestgpt|hexstrike|cairn-worker|vxcontrol/(pentagi|kali-linux)|strix-sandbox|cyberstrike|sliver|bcsecurity|mythic|havoc|covenant|metasploit";
@@ -21,6 +24,8 @@ DeviceProcessEvents
 | project Timestamp, DeviceId, DeviceName, ReportId, AccountName, AccountUpn = InitiatingProcessAccountUpn,
           ProcessCommandLine, FolderPath, InitiatingProcessFileName, InitiatingProcessCommandLine
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

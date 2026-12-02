@@ -8,6 +8,9 @@
 
 Agents test what a stolen key can do with `DryRun` calls (which answer "allowed" or "denied" without doing anything), then use what works. This rule waits for the second half: the same identity creating a key pair, an Elastic IP, instances, volumes or security groups within two hours of the test burst. A DryRun burst on its own is a hunt (Terraform plans do it); the chain is a detection.
 
+<details>
+<summary>📜 Show KQL (30 lines)</summary>
+
 ```kql
 let Tests = AWSCloudTrail
     | where TimeGenerated > ago(3h)
@@ -40,6 +43,8 @@ Tests
 | project TestStart, UserIdentityArn, SourceIp, TestCalls, Allowed, Tested, FootholdStart, MinutesToFoothold,
           FootholdEvents, InstanceTypes, LargestVolumeGB, FootholdIPs, Account
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

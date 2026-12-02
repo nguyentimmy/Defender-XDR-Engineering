@@ -25,6 +25,9 @@ Backup, sync and monitoring apps also call Graph all day, so this is a hunt, not
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (19 lines)</summary>
+
 ```kql
 let Lookback = 14d;
 let Allowlist = dynamic([]);   // app IDs of known automation that uses scripted clients
@@ -46,6 +49,8 @@ MicrosoftGraphActivityLogs
 | sort by Severity asc, Requests desc
 | project Start, Severity, AppId, UserAgent, Requests, Denied, Endpoints, SampleEndpoints, IPs, ServicePrincipalId
 ```
+
+</details>
 
 ---
 

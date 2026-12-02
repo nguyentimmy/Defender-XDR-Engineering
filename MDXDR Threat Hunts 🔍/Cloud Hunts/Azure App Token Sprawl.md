@@ -25,6 +25,9 @@ This hunt compares each service principal's last 14 days with the 30 days before
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (21 lines)</summary>
+
 ```kql
 let Recent = 14d;
 let Baseline = 30d;
@@ -48,6 +51,8 @@ AADServicePrincipalSignInLogs
 | sort by Resources desc
 | project Start, Severity, ServicePrincipalName, AppId, Resources, ResourceList, Sources, Locations
 ```
+
+</details>
 
 ---
 

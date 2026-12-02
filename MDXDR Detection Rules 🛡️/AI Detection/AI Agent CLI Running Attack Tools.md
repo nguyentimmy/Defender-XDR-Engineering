@@ -8,6 +8,9 @@
 
 From panel 25. A scanner, Kerberos or SMB attack tool or exploit kit started by an AI agent CLI: Claude Code (through its `shell-snapshots` shell), Codex, Qwen Code, Kimi CLI, opencode or Hermes. Rule 1 needs LLM network traffic in the same hour; this rule finds the agent from the process tree, so it still fires when `RemoteUrl` is empty.
 
+<details>
+<summary>📜 Show KQL (24 lines)</summary>
+
 ```kql
 let AttackTools = dynamic(["nmap", "naabu", "masscan", "nuclei", "katana", "dalfox", "ffuf", "gobuster", "feroxbuster",
     "dirsearch", "nikto", "sqlmap", "wpscan", "hydra", "medusa", "kerbrute", "netexec", "nxc", "crackmapexec",
@@ -34,6 +37,8 @@ DeviceProcessEvents
 | project Timestamp, DeviceId, DeviceName, ReportId, AccountName, AccountUpn = InitiatingProcessAccountUpn,
           Agent, AutoApproveFlag, FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

@@ -11,6 +11,9 @@ Three things an agent with stolen keys does in its first minutes, each one too f
 - **Bulk user data reads:** `DescribeInstanceAttribute` for `userData` on more than 20 instances in 10 minutes. User data often holds bootstrap secrets.
 - **Decrypt then execute:** `GetParameter` with decryption, then SSM `SendCommand` from the same identity within a minute.
 
+<details>
+<summary>📜 Show KQL (33 lines)</summary>
+
 ```kql
 let Allowlist = dynamic([]);   // CI/CD runners and security tools that check many identities on purpose
 let External = AWSCloudTrail
@@ -46,6 +49,8 @@ union isfuzzy=true
                   Detail = substring(Command, 0, 300))
 | order by Timestamp desc
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

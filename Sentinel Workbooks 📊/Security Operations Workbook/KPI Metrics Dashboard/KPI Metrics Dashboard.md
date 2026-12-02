@@ -48,6 +48,9 @@ Tiles. Title: `Metric`, Left: `Value`.
 
 ⏱️ **Time range:** TimeRange parameter.
 
+<details>
+<summary>📜 Show KQL (29 lines)</summary>
+
 ```kql
 // Time range: TimeRange parameter
 let Inc = SecurityIncident
@@ -80,10 +83,15 @@ Inc
 | project Metric = tostring(Row.Metric), Value = tostring(Row.Value)
 ```
 
+</details>
+
 ## ⏱️ Response Times by Severity
 Grid.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (19 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -107,10 +115,15 @@ SecurityIncident
           Incidents, AvgMTTD, MedMTTD, AvgMTTA, MedMTTA, AvgMTTR, MedMTTR
 ```
 
+</details>
+
 ## 📈 MTTA & MTTR Trend
 Line chart. Weekly, by the week the incident was created.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (13 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -128,10 +141,15 @@ SecurityIncident
 | render linechart
 ```
 
+</details>
+
 ## 📉 Created vs. Closed
 Line chart. If Created stays above Closed, the backlog is growing.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (9 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -145,10 +163,15 @@ union
 | render linechart
 ```
 
+</details>
+
 ## 👥 Analyst Workload
 Grid.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (22 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -175,10 +198,15 @@ SecurityIncident
 | project Analyst, Assigned, Open, Closed, HighSeverity, AvgMTTA, AvgMTTR, TruePositiveRate
 ```
 
+</details>
+
 ## 📂 Incidents by Analyst and Status
 Bar chart, stacked by status.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (8 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -191,10 +219,15 @@ SecurityIncident
 | render barchart kind=stacked
 ```
 
+</details>
+
 ## 🏷️ Classification Rates
 Pie chart. Closed incidents only.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (12 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -211,10 +244,15 @@ SecurityIncident
 | sort by Incidents desc
 ```
 
+</details>
+
 ## 🔧 Tuning Candidates
 Grid. Detections closed at least 5 times, ranked by how often they turn out benign or false. A high noise rate is a tuning task: feed it back into the analytics rule or its exclusions.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (19 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -237,3 +275,5 @@ SecurityIncident
 | take 15
 | project Title, Closed, NoiseRate, TruePositive, BenignPositive, FalsePositive, TopReason, AvgHoursToClose
 ```
+
+</details>

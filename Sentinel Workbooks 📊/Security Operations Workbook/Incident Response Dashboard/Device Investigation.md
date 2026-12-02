@@ -100,6 +100,9 @@ Filter on **Phase** to answer "was it only targeted?" (Pre-Compromise rows only)
 ## 🔍 KQL
 ⏱️ **Time range:** TimeRange parameter.
 
+<details>
+<summary>📜 Show KQL (1515 lines)</summary>
+
 ```kql
 // Time range: TimeRange parameter
 // ============================================================
@@ -1618,6 +1621,8 @@ union isfuzzy=true
 | sort by RiskScore desc, TimeGenerated desc
 ```
 
+</details>
+
 ---
 
 ## 🧰 Device Context Panels
@@ -1634,6 +1639,9 @@ Four small panels that sit under the timeline. They use the same `{DeviceName}` 
 ### 🖥️ Device Info
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (81 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -1719,11 +1727,16 @@ DeviceInfo
 | project Field = tostring(Row.Field), Value = tostring(Row.Value)
 ```
 
+</details>
+
 **Isolation** reads `MitigationStatus` from `DeviceInfo`. If it shows ❔ Unknown, your workspace doesn't have that column; check the device page or Action center. **TroubleshootingMode** counts as on when it started in the last 4 hours, since it turns itself off after 4 hours.
 
 ### ⚙️ Processes
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (8 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1736,9 +1749,14 @@ DeviceProcessEvents
 | sort by Runs desc
 ```
 
+</details>
+
 ### 📋 Details
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (9 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1752,9 +1770,14 @@ DeviceProcessEvents
 | project Process, Command, Account, Runs, LastSeen
 ```
 
+</details>
+
 ### 🎯 IOC
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (12 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1770,6 +1793,8 @@ DeviceNetworkEvents
 | top-nested 9 of IOC with others = "Other" by Connections = count()
 | sort by Connections desc
 ```
+
+</details>
 
 **💡 Tips**
 

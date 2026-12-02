@@ -26,6 +26,9 @@ Terraform plans, CDK diffs and some security tools also use DryRun, so this is a
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (38 lines)</summary>
+
 ```kql
 let Lookback = 14d;
 let Allowlist = dynamic([]);   // IaC pipeline roles and security tools that dry-run on purpose
@@ -66,6 +69,8 @@ Bursts
 | project Start, Severity, UserIdentityArn, SourceIpAddress, Calls, Actions, Allowed, Denied, Tested,
           CheckedFirst, CreatedAfter, Agents
 ```
+
+</details>
 
 ---
 

@@ -8,6 +8,9 @@
 
 An app or service principal assigned itself a role or added a credential to itself. A legitimate app almost never changes its own access, but an attacker who controls an app uses this to escalate or keep access.
 
+<details>
+<summary>📜 Show KQL (14 lines)</summary>
+
 ```kql
 let RoleOps = dynamic(["Add app role assignment to service principal", "Add member to role", "Add eligible member to role"]);
 AuditLogs
@@ -24,6 +27,8 @@ AuditLogs
 | project TimeGenerated, Action, InitiatorApp, InitiatorSpId, OperationName, TargetName,
           Result, CorrelationId, TargetResources
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

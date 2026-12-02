@@ -73,6 +73,9 @@ Both rules resolve the source IP to a Defender device using `DeviceNetworkInfo`,
 
 Any sign-in or logon attempt, successful or not, with a decoy account.
 
+<details>
+<summary>📜 Show KQL (52 lines)</summary>
+
 ```kql
 let Lookback = 10m;
 let HoneyAccounts = toscalar(_GetWatchlist("Honeytokens")
@@ -128,9 +131,14 @@ union
          by HoneyAccount, SourceIP, SourceHost, SourceDeviceId
 ```
 
+</details>
+
 ### 🖥️ Rule B: Honeypot Device Touched
 
 Any inbound connection, blocked connection or logon attempt against a decoy server.
+
+<details>
+<summary>📜 Show KQL (47 lines)</summary>
 
 ```kql
 let Lookback = 10m;
@@ -182,7 +190,12 @@ union
          by DecoyHost, SourceIP, SourceHost, SourceDeviceId
 ```
 
+</details>
+
 **🐦 OpenCanary leg (optional):** if the honeypot forwards OpenCanary JSON to Syslog, add this as another leg inside the `union`:
+
+<details>
+<summary>📜 Show KQL (10 lines)</summary>
 
 ```kql
     (Syslog
@@ -196,6 +209,8 @@ union
                   Detail = strcat("Port ", tostring(J.dst_port), " · logtype ", tostring(J.logtype),
                                   " · user ", tostring(J.logdata.USERNAME)))
 ```
+
+</details>
 
 ### ⚙️ Rule Settings
 

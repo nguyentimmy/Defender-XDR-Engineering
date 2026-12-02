@@ -8,6 +8,9 @@
 
 An IP that requested sensitive web paths in the last 24 hours, then signed in (or tried to) to Entra ID. This is the harvest-then-log-in chain: an agent finds credentials in an exposed file and uses them.
 
+<details>
+<summary>📜 Show KQL (41 lines)</summary>
+
 ```kql
 let ProbeWindow = 1d;
 let Allowlist = dynamic([]);   // corporate egress IPs, approved scanners
@@ -51,6 +54,8 @@ union isfuzzy=true SigninLogs, AADNonInteractiveUserSignInLogs
           SamplePaths, WebServer, SignIns, Successes, SuccessUsers, ValidPw, Users, Apps,
           FirstSignIn, LastSignIn
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

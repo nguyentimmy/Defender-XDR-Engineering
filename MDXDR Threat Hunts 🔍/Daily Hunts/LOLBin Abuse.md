@@ -75,6 +75,9 @@ The `IsHighConfidence` column carries through the summarize step. Filter to `IsH
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (148 lines)</summary>
+
 ```kql
 // ============================================================
 // LOLBIN ABUSE - Living-off-the-Land Binary Execution
@@ -225,6 +228,8 @@ DeviceProcessEvents
     LastSeen
 | sort by RiskScore desc, OccurrenceCount desc
 ```
+
+</details>
 
 ---
 

@@ -8,6 +8,9 @@
 
 From panel 14. An MCP config for Claude, Cursor, VS Code or Windsurf was created or changed by a shell, script or unknown process instead of the AI app or editor. That's how a malicious MCP server gets planted for persistence.
 
+<details>
+<summary>📜 Show KQL (14 lines)</summary>
+
 ```kql
 let McpFiles = dynamic(["claude_desktop_config.json", "mcp.json", ".mcp.json", "mcp_config.json"]);
 let McpFolders = @"(?i)[\\/](Claude|\.claude|\.cursor|\.vscode|Code|windsurf|\.codeium)[\\/]";
@@ -24,6 +27,8 @@ DeviceFileEvents
           InitiatingProcessAccountName, InitiatingProcessAccountUpn, InitiatingProcessFileName,
           InitiatingProcessCommandLine, InitiatingProcessParentFileName
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

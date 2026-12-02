@@ -61,6 +61,9 @@ Grid
 
 ⏱️ **Time range:** TimeRange parameter.
 
+<details>
+<summary>📜 Show KQL (52 lines)</summary>
+
 ```kql
 // Time range: TimeRange parameter
 let TargetDevice = trim(" ", "{DeviceName}");
@@ -116,12 +119,17 @@ DeviceEvents
 | sort by RiskScore desc, TimeGenerated desc
 ```
 
+</details>
+
 **Risk score:** base 3, plus 4 if not remediated, 3 if it was running, 3 for a high-impact family and 1 for a suspicious path. 10+ = Critical, 7+ = High, 5+ = Medium.
 
 ## 🥧 AV Detections by Severity
 Pie chart. Series colors: Critical red, High orange, Medium yellow, Low green.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (25 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -151,10 +159,15 @@ DeviceEvents
 | summarize Detections = count() by Severity
 ```
 
+</details>
+
 ## 🦠 AV Overview Tiles
 Tiles: Title = `Metric`, Left = `Value`
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (16 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -175,10 +188,15 @@ union
 | project Metric, Value
 ```
 
+</details>
+
 ## 📈 AV Detections Over Time
 Time chart
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (12 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -195,10 +213,15 @@ AV
 | render timechart
 ```
 
+</details>
+
 ## 🧬 Top Detected Threats
 Grid: Bar renderer on `Detections`, Date/Time renderer on `FirstSeen` and `LastSeen`
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (14 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -217,12 +240,17 @@ DeviceEvents
 | top 10 by Detections desc
 ```
 
+</details>
+
 ## 🤖 AIR Activity
 Grid: Date/Time renderer on `LastSeen`
 
 Every entity automated investigation and response (AIR) gave a verdict on or remediated, across all alert sources (antivirus, EDR, custom detections, Office, Identity). Mostly files and processes, plus persistence (registry, services, tasks), IPs, URLs, accounts and emails. Rows that need a look sort first.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (40 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -267,6 +295,8 @@ AirEvidence
 | project LastSeen, Status, EntityType, Entity, Verdict, Remediation, Alert, Source, Severity, Devices, DeviceList, Alerts, FolderPath, SHA256
 ```
 
+</details>
+
 **🛠️ Tips**
 - **🔴 Remediation failed:** remediate by hand (quarantine, stop the process, remove the persistence) and check why AIR couldn't.
 - **🟡 Pending approval:** approve or reject in **Action center**. Devices in **Semi** groups land here.
@@ -278,6 +308,9 @@ Pie chart. Colors: Remediation failed red, Pending approval yellow, Malicious no
 The same entities as **🤖 AIR Activity**, grouped by status.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (35 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -317,12 +350,17 @@ AirEvidence
 | summarize Entities = count() by Status
 ```
 
+</details>
+
 ## 🔍 Scan Coverage
 Tiles: Title = `Metric`, Left = `Value`
 
 Active, onboarded devices against completed Defender Antivirus scans. **Coverage %** is the share of active devices with a completed scan in the last 7 days.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (33 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -360,12 +398,17 @@ Active
 | project Metric = tostring(Rows.Metric), Value = tostring(Rows.Value)
 ```
 
+</details>
+
 ## 🚫 Devices Not Scanned
 Grid: Date/Time renderer on `LastScan`, `LastFull` and `LastSeen`
 
 Active, onboarded devices with no completed scan in the last 7 days, worst first. Devices in **passive mode** (another AV is primary) don't run Defender scans and show up here; check them with the AV mode query in Advanced Hunting.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (28 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -398,12 +441,17 @@ Active
           FailedScans = coalesce(FailedScans, 0), LastSeen = TimeGenerated
 ```
 
+</details>
+
 ## ⚠️ Scan Failures
 Grid: Date/Time renderer on `LastSeen`
 
 Cancelled and failed scans per device. Repeated cancellations usually mean a user or a maintenance window stopping scheduled scans; failures point to a broken engine or a scan exclusion problem.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (13 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -421,12 +469,17 @@ DeviceEvents
 | sort by Result asc, Count desc
 ```
 
+</details>
+
 ## 📈 Scans Over Time
 Time chart
 
 Completed scans per day, quick vs. full. A sudden drop usually means a scheduled scan policy stopped applying.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (11 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -442,12 +495,17 @@ DeviceEvents
 | render timechart
 ```
 
+</details>
+
 ## 🧬 Stale Signatures
 Grid: Date/Time renderer on `LastUpdate` and `LastFailure`
 
 Active, onboarded devices whose antivirus definitions haven't updated in 3+ days, or whose updates are failing. Stale signatures make every scan less useful.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (26 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -478,12 +536,17 @@ Active
 | project DeviceName, OSPlatform, Status, DaysSinceUpdate, LastUpdate, Failures, LastFailure, FailureDetail
 ```
 
+</details>
+
 ⚠️ Definition update events aren't reported on every platform. If every device shows **🔴 No update in 14 days**, your tenant doesn't log them; use the signature version query in Advanced Hunting instead.
 
 ## 🥷 EDR Evasions
 Grid
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (192 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -680,12 +743,17 @@ union isfuzzy=true
 | sort by RiskScore desc, OccurrenceCount desc
 ```
 
+</details>
+
 **Note:** `AntivirusScanCancelled` and `AntivirusEmergencyUpdatesInstalled` also happen during normal operation. Remove them from section 8 if that row gets noisy.
 
 ## 💓 Defender Health
 Grid
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (78 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -768,6 +836,8 @@ union
           TamperProtection, TPChanged, OnboardingStatus, Source, DeviceId
 ```
 
+</details>
+
 **Inactive sensors are ranked by how long they've been silent**, measured from the last time `DeviceInfo` showed the sensor as Active (180-day lookback):
 
 | Days inactive | Severity | Usually means |
@@ -787,6 +857,9 @@ Defender only marks a sensor Inactive after about 7 days without contact, so the
 Tiles: Title = `Metric`, Left = `Value`
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (47 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -838,12 +911,17 @@ H
 | project Metric = tostring(Rows.Metric), Value = tostring(Rows.Value)
 ```
 
+</details>
+
 **Onboarding Coverage** is onboarded devices out of all devices, onboarded plus not onboarded. Sensor health (Active, Inactive, Impaired) is in its own tiles and the **Active vs Inactive Sensors** pie.
 
 ## 🟢 Active vs Inactive Sensors
 Pie chart. Colors: Active green, Inactive red, Impaired orange, Unknown gray.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (13 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -861,12 +939,17 @@ DeviceInfo
 | summarize Devices = count() by Status
 ```
 
+</details>
+
 Onboarded devices only. Devices without a sensor are in **Onboarded vs Not Onboarded**.
 
 ## 🥧 Onboarding Status
 Pie chart. Colors: Onboarded green, Not Onboarded orange, Unsupported red, Insufficient Info gray.
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (12 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -883,12 +966,17 @@ DeviceInfo
 | summarize Devices = count() by Status
 ```
 
+</details>
+
 "Not Onboarded" only shows devices that Defender's device discovery found on the network. With discovery off, or nothing unmanaged on the network, this pie is all Onboarded.
 
 ## 🧩 Onboarded vs Not Onboarded
 Pie chart. Colors: Onboarded green, Not Onboarded orange.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (32 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -925,6 +1013,8 @@ MDE
 | project Status, Devices
 ```
 
+</details>
+
 Uses the same 30-day logic as **Not Onboarded Devices**, so the orange slice matches that panel's row count.
 
 ## 🚫 Not Onboarded Devices
@@ -933,6 +1023,9 @@ Grid
 Every machine without a Defender sensor in the last 30 days, from two sources: machines sending Azure Monitor heartbeats that don't match a Defender device, and devices Defender discovered on the network but isn't protecting. Devices are matched on short hostname.
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (29 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -965,3 +1058,5 @@ NotOnboarded
 | project Status, Name, OS, LastSeen, IP, Sources, Detail
 | sort by LastSeen desc
 ```
+
+</details>

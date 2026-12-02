@@ -8,6 +8,9 @@
 
 Attackers with a stolen key search CloudWatch log groups for more credentials: access key prefixes (`AKIA`), passwords, presigned S3 URLs and connection strings that applications logged by mistake. Agents tend to use the maximum result limit (1000) and sweep many log groups. Search terms for secrets are High; a broad sweep at the maximum limit is Medium.
 
+<details>
+<summary>📜 Show KQL (21 lines)</summary>
+
 ```kql
 let SecretTerms = dynamic(["AKIA", "ASIA", "password", "passwd", "secret", "presigned", "X-Amz-Signature", "mongodb",
                            "postgres://", "mysql://", "BEGIN RSA", "api_key", "apikey", "token"]);
@@ -31,6 +34,8 @@ AWSCloudTrail
 | project FirstSeen, Severity, UserIdentityArn, UserIdentityAccessKeyId, SourceIpAddress, Calls, SecretSearches,
           MaxLimitCalls, LogGroups, Patterns, SampleLogGroups, Account
 ```
+
+</details>
 
 | Setting | Value |
 |---------|-------|

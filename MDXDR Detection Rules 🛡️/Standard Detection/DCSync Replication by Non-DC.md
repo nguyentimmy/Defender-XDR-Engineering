@@ -42,6 +42,9 @@ Defender for Identity also raises its own **Suspected DCSync attack** alert. Thi
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (29 lines)</summary>
+
 ```kql
 let DomainControllers = dynamic([]);   // DC host names, short or FQDN
 let SyncAccounts = dynamic([]);        // Entra Connect and other accounts allowed to replicate, e.g. "svc-aadsync"
@@ -73,6 +76,8 @@ union isfuzzy=true
 | project FirstSeen, Account, SourceDevice, SourceIp, Source, Rights, Events, Targets
 | sort by FirstSeen asc
 ```
+
+</details>
 
 ---
 

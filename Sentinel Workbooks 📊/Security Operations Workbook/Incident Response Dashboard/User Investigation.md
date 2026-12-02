@@ -79,6 +79,9 @@ Filter on **Phase** to answer "was the user only targeted?" versus "did someone 
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
 
+<details>
+<summary>📜 Show KQL (316 lines)</summary>
+
 ```kql
 // Time range: Set in query (uses its own lookback)
 // ============================================================
@@ -398,6 +401,8 @@ union isfuzzy=true
 | sort by RiskScore desc, TimeGenerated desc
 ```
 
+</details>
+
 ---
 
 ## 🔐 Sign-In Activity Panel
@@ -417,6 +422,9 @@ A second grid panel that lists every sign-in for the selected user, interactive 
 | 🔓 Single-Factor | Successful sign-in that only needed a password |
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (53 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -474,6 +482,8 @@ union isfuzzy=true
           Results, OSBrowser, DeviceName, Compliant, Risk, CAStatus, UserAgent
 ```
 
+</details>
+
 **💡 Tips**
 
 - Sort by **Severity** to surface flagged rows first, or by **TimeGenerated** to read the timeline.
@@ -489,6 +499,9 @@ A tile row for the selected user that shows whether the account has been contain
 **Visualization:** Tiles (Title: `Metric`, Left: `Status`, Bottom: `When`)  ·  **Parameters:** `{UserPrincipalName}` (required), `{TimeRange}`
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (25 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -518,6 +531,8 @@ AuditLogs
 | project Metric, Status, When
 ```
 
+</details>
+
 **💡 Notes**
 
 - **Contained** means sessions were revoked **and** an admin reset the password. Disabling the account is optional, so it shows ➖ instead of ❌.
@@ -532,6 +547,9 @@ Every phishing, malware and spam email sent to the selected user, ranked by how 
 **Visualization:** Grid  ·  **Parameters:** `{UserPrincipalName}` (required), `{TimeRange}`
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (28 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -564,6 +582,8 @@ EmailEvents
           UrlCount, AttachmentCount, Clicks, ClickedThrough, ClickedUrls, PostDelivery, DetectionMethods, NetworkMessageId
 ```
 
+</details>
+
 **💡 Tips**
 
 - 🔴 **Clicked** and 🟠 **In Inbox** rows are the ones to act on: purge the message, block the sender, and check the Phishing Click and sign-in signals that follow.
@@ -586,6 +606,9 @@ Four small panels that give the account's background next to the timeline. They 
 ### 👤 User Info
 
 ⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (36 lines)</summary>
 
 ```kql
 // Time range: Set in query (uses its own lookback)
@@ -626,9 +649,14 @@ print Rows = pack_array(
 | project Field = tostring(Row.Field), Value = tostring(Row.Value)
 ```
 
+</details>
+
 ### 📱 Apps
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (8 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -641,9 +669,14 @@ union isfuzzy=true SigninLogs, AADNonInteractiveUserSignInLogs
 | sort by SignIns desc
 ```
 
+</details>
+
 ### 🌍 IPs & Locations
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (14 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -662,9 +695,14 @@ union isfuzzy=true
 | sort by SignIns desc
 ```
 
+</details>
+
 ### 💻 Devices
 
 ⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (28 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -696,6 +734,8 @@ union isfuzzy=true
 | sort by LastSeen desc
 | project Device, OS, Compliant, TrustType, SignIns, Logons, LastSeen
 ```
+
+</details>
 
 **💡 Tips**
 

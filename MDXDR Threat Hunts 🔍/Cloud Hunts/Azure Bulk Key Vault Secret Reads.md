@@ -25,6 +25,9 @@ Deployment pipelines and apps that load all their config at startup also read ma
 
 ## 🔍 KQL
 
+<details>
+<summary>📜 Show KQL (27 lines)</summary>
+
 ```kql
 let Lookback = 7d;
 let Allowlist = dynamic([]);   // app IDs and object IDs of pipelines and apps that bulk-read on purpose
@@ -54,6 +57,8 @@ Reads
 | sort by Severity asc, SecretGets desc
 | project Start, Severity, Caller, Upn, SecretGets, Secrets, Vaults, VaultList, SecretSample, IPs, NewCaller
 ```
+
+</details>
 
 ---
 

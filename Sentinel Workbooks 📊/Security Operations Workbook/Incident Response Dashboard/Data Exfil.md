@@ -103,6 +103,9 @@ Every row gets a `RiskScore` (0–10, capped) and a Severity label: 🔴 Critica
 
 ⏱️ **Time range:** TimeRange parameter.
 
+<details>
+<summary>📜 Show KQL (1466 lines)</summary>
+
 ```kql
 // Time range: TimeRange parameter
 // ============================================================
@@ -1571,3 +1574,5 @@ union isfuzzy=true
           Detail, IOCs, InitiatingProcess, InitiatingProcessCmd, ChildProcess, SHA256, ThreatName, Action
 | sort by RiskScore desc, TimeGenerated desc
 ```
+
+</details>
