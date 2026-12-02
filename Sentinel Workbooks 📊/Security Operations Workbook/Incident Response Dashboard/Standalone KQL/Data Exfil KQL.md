@@ -1,6 +1,6 @@
-# 🖥️ Device Investigation (Standalone KQL)
+# 📤 Data Exfil KQL
 
-The queries behind the **Device Investigation** dashboard, with the workbook parameters replaced so they run as-is in **Microsoft Sentinel Logs** or **Advanced Hunting** in the Defender portal.
+The queries behind the **Data Exfil** dashboard, with the workbook parameters replaced so they run as-is in **Microsoft Sentinel Logs** or **Advanced Hunting** in the Defender portal.
 
 - ⏱️ `LookbackWindow` at the top of a query sets the lookback (default 7 days). Queries without it use their own fixed lookback.
 - 🎯 Filters such as `TargetDevice` or `TargetUser` start empty, which means everything. Fill them in to narrow down.
@@ -9,15 +9,15 @@ The queries behind the **Device Investigation** dashboard, with the workbook par
 
 ---
 
-## 🧭 Device Investigation Timeline
+## 🧭 Data Exfil Timeline
 
 <details>
-<summary>📜 Show KQL (1515 lines)</summary>
+<summary>📜 Show KQL (1466 lines)</summary>
 
 ```kql
 let LookbackWindow = 7d;   // lookback, change as needed
 // ============================================================
-// DEVICE INVESTIGATION - Workbook (Parameterized, Risk-Scored, Phase-Tagged)
+// DEVICE COMPROMISE TRIAGE - Workbook (Parameterized, Risk-Scored)
 // ============================================================
 let TargetDevice = "";   // device name, or leave empty for all devices
 let BenignParents = dynamic([
@@ -1372,47 +1372,6 @@ union isfuzzy=true
               SHA256,
               Detail = strcat("Driver: ", substring(FolderPath, 0, 200))
 ),
-// ============================================================
-// PRE-COMPROMISE -- risky files delivered from the internet or email (T1566, T1189)
-// ============================================================
-(
-    DeviceFileEvents
-    | where TimeGenerated > ago(LookbackWindow)
-    | where isempty(TargetDevice) or DeviceName has TargetDevice
-    | where ActionType in ("FileCreated", "FileRenamed")
-    | where isnotempty(FileOriginUrl) or isnotempty(FileOriginReferrerUrl) or FolderPath has @"\Content.Outlook\"
-    | where FileName matches regex @"(?i)\.(exe|dll|scr|msi|js|jse|vbs|vbe|wsf|hta|ps1|bat|cmd|lnk|iso|img|vhdx?|zip|rar|7z|one|xll|docm|xlsm|pptm)$"
-    | project TimeGenerated, Signal = "📥 Risky File Delivered", DeviceName,
-              Account = InitiatingProcessAccountName,
-              InitiatingProcess = InitiatingProcessFileName,
-              InitiatingProcessCmd = InitiatingProcessCommandLine,
-              ChildProcess = FileName,
-              SHA256,
-              Detail = strcat("From: ", coalesce(FileOriginUrl, FileOriginReferrerUrl, "Outlook attachment"), " -> ", FolderPath)
-),
-// ============================================================
-// PRE-COMPROMISE -- admin and database ports reached from the internet (T1133, T1190)
-// ============================================================
-(
-    DeviceNetworkEvents
-    | where TimeGenerated > ago(LookbackWindow)
-    | where isempty(TargetDevice) or DeviceName has TargetDevice
-    | where ActionType == "InboundConnectionAccepted"
-    | where RemoteIPType == "Public"
-    | where LocalPort in (22, 23, 135, 139, 445, 1433, 3306, 3389, 5432, 5900, 5985, 5986)
-    | summarize Conns = count(), Sources = dcount(RemoteIP), SampleIPs = make_set(RemoteIP, 5),
-                LastSeen = max(TimeGenerated),
-                Proc = take_any(InitiatingProcessFileName), Cmd = take_any(InitiatingProcessCommandLine)
-                by DeviceName, LocalPort, Bin = bin(TimeGenerated, 1h)
-    | project TimeGenerated = LastSeen, Signal = "🚪 Inbound Exposure", DeviceName,
-              Account = "",
-              InitiatingProcess = Proc,
-              InitiatingProcessCmd = Cmd,
-              ChildProcess = "",
-              SHA256 = "",
-              Detail = strcat("Port ", LocalPort, " reached from ", Sources, " public IPs (", Conns,
-                              " connections): ", strcat_array(SampleIPs, ", "))
-),
 // --- Schema pin keeps union column order and types stable ---
 (
     datatable(TimeGenerated:datetime, Signal:string, DeviceName:string,
@@ -1440,7 +1399,7 @@ union isfuzzy=true
         and (InitiatingProcessCmd contains "-s DPS"
              or InitiatingProcessCmd contains "-s SysMain"
              or InitiatingProcessCmd contains "-s DiagTrack"))
-| where IsHardSignal or Signal has "Risky File Delivered" or not(IsBenignParent)
+| where IsHardSignal or not(IsBenignParent)
 // ============================================================
 // RISK SCORING - base weight per signal type + situational modifiers
 // ============================================================
@@ -1450,8 +1409,6 @@ union isfuzzy=true
     Signal contains "Alert (Low)", 4,
     Signal contains "Alert (Info)", 3,
     Signal has "Initial Access", 8,
-    Signal has "Inbound Exposure", 5,
-    Signal has "Risky File Delivered", 4,
     Signal has "LOLBin Execution", 7,
     Signal has "Suspicious Driver", 7,
     Signal has "Startup Persistence", 6,
@@ -1493,12 +1450,6 @@ union isfuzzy=true
     0
 )
 | extend RiskScore = min_of(BaseScore + DiscoveryBoost + iff(IsHardSignal, 2, 0), 10)
-| extend Phase = case(
-    Signal startswith "🚨 Alert", "🚨 Alert",
-    Signal matches regex "Brute Force|Risky File Delivered|Inbound Exposure"
-        or (Signal has "Defender Detection" and Action matches regex "(?i)block|quarantin|remov|prevent|clean"), "1️⃣ Pre-Compromise",
-    Signal matches regex "Initial Access|Download & Execute|Malicious PowerShell|LOLBin Execution|Logon After Failures|External Remote Logon", "2️⃣ Initial Access",
-    "3️⃣ Post-Compromise")
 | extend Severity = case(RiskScore >= 9, "🔴 Critical",
                          RiskScore >= 7, "🟠 High",
                          RiskScore >= 5, "🟡 Medium", "⚪ Low")
@@ -1524,169 +1475,12 @@ union isfuzzy=true
 | extend InitiatingProcessCmd = substring(InitiatingProcessCmd, 0, 120)
 | extend Detail = substring(Detail, 0, 150)
 | summarize LastSeen = max(TimeGenerated), Hits = count()
-    by Severity, RiskScore, Phase, Signal, ThreatName, Action, DeviceName, Account, Detail, IOCs,
+    by Severity, RiskScore, Signal, ThreatName, Action, DeviceName, Account, Detail, IOCs,
        InitiatingProcess, InitiatingProcessCmd, ChildProcess, SHA256,
        TimeBin = bin(TimeGenerated, 1m)
-| project TimeGenerated = LastSeen, Severity, RiskScore, Phase, Hits, Signal, DeviceName, Account,
+| project TimeGenerated = LastSeen, Severity, RiskScore, Hits, Signal, DeviceName, Account,
           Detail, IOCs, InitiatingProcess, InitiatingProcessCmd, ChildProcess, SHA256, ThreatName, Action
 | sort by RiskScore desc, TimeGenerated desc
-```
-
-</details>
-
----
-
-## 🖥️ Device Info
-
-<details>
-<summary>📜 Show KQL (80 lines)</summary>
-
-```kql
-let TargetDevice = "";   // device name (required)
-let Net = DeviceNetworkInfo
-    | where TimeGenerated > ago(30d)
-    | where isnotempty(TargetDevice) and DeviceName has TargetDevice
-    | summarize arg_max(TimeGenerated, *) by DeviceId, NetworkAdapterName
-    | mv-expand IP = IPAddresses
-    | extend IPAddr = tostring(IP.IPAddress)
-    | where isnotempty(IPAddr) and not(IPAddr startswith "127." or IPAddr startswith "fe80" or IPAddr == "::1")
-    | summarize PrivateIPs = make_set(IPAddr, 5), MACs = make_set_if(MacAddress, isnotempty(MacAddress), 3) by DeviceId;
-let AvEvents = DeviceEvents
-    | where TimeGenerated > ago(30d)
-    | where isnotempty(TargetDevice) and DeviceName has TargetDevice
-    | where ActionType in ("AntivirusTroubleshootModeEvent", "AntivirusScanCompleted", "AntivirusScanCancelled", "AntivirusScanFailed")
-    | extend AF = parse_json(AdditionalFields)
-    | extend ScanType = case(tostring(AF.ScanParametersIndex) == "2" or tostring(AF) has "Full", "Full",
-                             tostring(AF.ScanParametersIndex) == "1" or tostring(AF) has "Quick", "Quick", "Other");
-let Trouble = AvEvents
-    | where ActionType == "AntivirusTroubleshootModeEvent"
-    | summarize arg_max(TimeGenerated, AF) by DeviceId
-    | project DeviceId, TSTime = TimeGenerated, TSReason = tostring(AF.TroubleshootingStateChangeReason);
-let LastScan = AvEvents
-    | where ActionType == "AntivirusScanCompleted"
-    | summarize arg_max(TimeGenerated, ScanType) by DeviceId
-    | project DeviceId, LastScan = TimeGenerated, LastScanType = ScanType;
-let ScanStats = AvEvents
-    | where ActionType startswith "AntivirusScan"
-    | summarize LastFull = maxif(TimeGenerated, ActionType == "AntivirusScanCompleted" and ScanType == "Full"),
-                ScanIssues = countif(ActionType != "AntivirusScanCompleted"),
-                LastIssue = maxif(TimeGenerated, ActionType != "AntivirusScanCompleted")
-             by DeviceId;
-DeviceInfo
-| where TimeGenerated > ago(30d)
-| where isnotempty(TargetDevice) and DeviceName has TargetDevice
-| summarize arg_max(TimeGenerated, *) by DeviceId
-| lookup kind=leftouter Net on DeviceId
-| lookup kind=leftouter Trouble on DeviceId
-| lookup kind=leftouter LastScan on DeviceId
-| lookup kind=leftouter ScanStats on DeviceId
-| extend Mitigation = tostring(column_ifexists("MitigationStatus", "__missing__"))
-| extend Isolation = case(
-    Mitigation == "__missing__", "❔ Unknown (check the device page)",
-    Mitigation has "Isolated", "🔴 Isolated",
-    Mitigation has "Contained", "🔴 Contained",
-    isempty(Mitigation) or Mitigation in ("{}", "[]"), "🟢 Not isolated or contained",
-    strcat("ℹ️ ", Mitigation))
-| extend TroubleshootingMode = case(
-    isnull(TSTime), "🟢 Off (not used in 30 days)",
-    TSReason has "start" and TSTime > ago(4h), strcat("🟠 On since ", format_datetime(TSTime, "yyyy-MM-dd HH:mm")),
-    strcat("🟢 Off (last used ", format_datetime(TSTime, "yyyy-MM-dd HH:mm"), ")"))
-| extend LastAVScan = iff(isnull(LastScan), "🔴 None in 30 days",
-                          strcat(iff(LastScan < ago(7d), "🟠 ", "🟢 "), format_datetime(LastScan, "yyyy-MM-dd HH:mm"), " (", LastScanType, ")")),
-         LastFullScan = iff(isnull(LastFull), "None in 30 days", format_datetime(LastFull, "yyyy-MM-dd HH:mm")),
-         ScanIssues30d = iff(coalesce(ScanIssues, 0) == 0, "0",
-                             strcat("⚠️ ", ScanIssues, " failed or cancelled (last ", format_datetime(LastIssue, "yyyy-MM-dd HH:mm"), ")"))
-| extend Tags = strcat_array(set_union(todynamic(column_ifexists("DeviceManualTags", "[]")),
-                                       todynamic(column_ifexists("DeviceDynamicTags", "[]"))), ", ")
-| extend Users = strcat_array(extract_all(@'"UserName":"([^"]+)"', tostring(LoggedOnUsers)), ", ")
-| extend Rows = pack_array(
-    bag_pack("Field", "Device", "Value", DeviceName),
-    bag_pack("Field", "OS", "Value", strcat(OSPlatform, " ", column_ifexists("OSDistribution", ""), " ", OSVersion)),
-    bag_pack("Field", "LastSeen", "Value", format_datetime(TimeGenerated, "yyyy-MM-dd HH:mm")),
-    bag_pack("Field", "PrivateIP", "Value", strcat_array(PrivateIPs, ", ")),
-    bag_pack("Field", "MAC", "Value", strcat_array(MACs, ", ")),
-    bag_pack("Field", "PublicIP", "Value", PublicIP),
-    bag_pack("Field", "InternetFacing", "Value", iff(isnull(column_ifexists("IsInternetFacing", bool(null))), "Unknown", tostring(column_ifexists("IsInternetFacing", bool(null))))),
-    bag_pack("Field", "DeviceGroup", "Value", MachineGroup),
-    bag_pack("Field", "Tags", "Value", Tags),
-    bag_pack("Field", "AssetValue", "Value", tostring(column_ifexists("AssetValue", ""))),
-    bag_pack("Field", "ExposureLevel", "Value", tostring(column_ifexists("ExposureLevel", ""))),
-    bag_pack("Field", "Onboarding", "Value", OnboardingStatus),
-    bag_pack("Field", "SensorHealth", "Value", SensorHealthState),
-    bag_pack("Field", "Isolation", "Value", Isolation),
-    bag_pack("Field", "TroubleshootingMode", "Value", TroubleshootingMode),
-    bag_pack("Field", "LastAVScan", "Value", LastAVScan),
-    bag_pack("Field", "LastFullScan", "Value", LastFullScan),
-    bag_pack("Field", "AVScanIssues30d", "Value", ScanIssues30d),
-    bag_pack("Field", "JoinType", "Value", tostring(column_ifexists("JoinType", ""))),
-    bag_pack("Field", "LoggedOnUsers", "Value", Users))
-| mv-expand Row = Rows
-| project Field = tostring(Row.Field), Value = tostring(Row.Value)
-```
-
-</details>
-
----
-
-## ⚙️ Processes
-
-<details>
-<summary>📜 Show KQL (8 lines)</summary>
-
-```kql
-let LookbackWindow = 7d;   // lookback, change as needed
-let TargetDevice = "";   // device name (required)
-DeviceProcessEvents
-| where TimeGenerated > ago(LookbackWindow)
-| where isnotempty(TargetDevice) and DeviceName has TargetDevice
-| top-nested 9 of FileName with others = "Other" by Runs = count()
-| project Process = FileName, Runs
-| sort by Runs desc
-```
-
-</details>
-
----
-
-## 📋 Details
-
-<details>
-<summary>📜 Show KQL (9 lines)</summary>
-
-```kql
-let LookbackWindow = 7d;   // lookback, change as needed
-let TargetDevice = "";   // device name (required)
-DeviceProcessEvents
-| where TimeGenerated > ago(LookbackWindow)
-| where isnotempty(TargetDevice) and DeviceName has TargetDevice
-| summarize Runs = count(), LastSeen = max(TimeGenerated)
-         by Process = FileName, Command = substring(ProcessCommandLine, 0, 300), Account = AccountName
-| sort by LastSeen desc
-| project Process, Command, Account, Runs, LastSeen
-```
-
-</details>
-
----
-
-## 🎯 IOC
-
-<details>
-<summary>📜 Show KQL (12 lines)</summary>
-
-```kql
-let LookbackWindow = 7d;   // lookback, change as needed
-let TargetDevice = "";   // device name (required)
-let PlatformIPs = dynamic(["168.63.129.16", "169.254.169.254"]);   // Azure host and metadata endpoints
-DeviceNetworkEvents
-| where TimeGenerated > ago(LookbackWindow)
-| where isnotempty(TargetDevice) and DeviceName has TargetDevice
-| where ActionType in ("ConnectionSuccess", "ConnectionRequest", "ConnectionAttempt")   // Linux logs outbound as ConnectionRequest
-| where RemoteIPType == "Public" or isnotempty(RemoteUrl)
-| where RemoteIP !in (PlatformIPs)
-| extend IOC = coalesce(extract(@"^(?:[a-z]+://)?([^/:]+)", 1, tolower(RemoteUrl)), RemoteIP)
-| top-nested 9 of IOC with others = "Other" by Connections = count()
-| sort by Connections desc
 ```
 
 </details>

@@ -1,4 +1,4 @@
-# 📅 Daily Hunts (Standalone KQL)
+# 📅 Daily Hunts KQL
 
 The queries behind the **Daily Hunts** dashboard, with the workbook parameters replaced so they run as-is in **Microsoft Sentinel Logs** or **Advanced Hunting** in the Defender portal.
 

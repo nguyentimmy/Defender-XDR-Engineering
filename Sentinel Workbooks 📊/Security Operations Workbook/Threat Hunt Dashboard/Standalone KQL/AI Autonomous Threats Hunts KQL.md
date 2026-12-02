@@ -1,4 +1,4 @@
-# 🤖 AI Autonomous Threats Hunts (Standalone KQL)
+# 🤖 AI Autonomous Threats Hunts KQL
 
 The queries behind the **AI Autonomous Threats Hunts** dashboard, with the workbook parameters replaced so they run as-is in **Microsoft Sentinel Logs** or **Advanced Hunting** in the Defender portal.
 

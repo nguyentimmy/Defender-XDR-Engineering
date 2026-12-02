@@ -1,4 +1,4 @@
-# 📡 SIEM Health (Standalone KQL)
+# 📡 SIEM Health KQL
 
 The queries behind the **SIEM Health** dashboard, with the workbook parameters replaced so they run as-is in **Microsoft Sentinel Logs** or **Advanced Hunting** in the Defender portal.
 
