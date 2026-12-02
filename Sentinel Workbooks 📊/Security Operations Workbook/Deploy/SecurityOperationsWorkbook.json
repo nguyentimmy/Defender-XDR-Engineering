@@ -2555,6 +2555,35 @@
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
+              "query": "let PricePerGB = 5.2;   // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)\nUsage\n| where TimeGenerated > startofday(ago(60d))\n| where IsBillable == true\n| make-series MB = sum(Quantity) default = 0 on TimeGenerated from startofday(ago(60d)) to startofday(now()) step 1d\n| extend DailyCost = series_multiply(MB, PricePerGB / 1024.0)\n| extend (Flags, Score, Expected) = series_decompose_anomalies(DailyCost, 2.5, 7, \"linefit\")\n| extend Stats = series_stats_dynamic(series_subtract(DailyCost, Expected))\n| extend SpikeThreshold = series_add(Expected, repeat(2.5 * todouble(Stats.stdev), array_length(DailyCost)))\n| project TimeGenerated, DailyCost, Expected, SpikeThreshold",
+              "size": 1,
+              "title": "💹 Daily Cost Trend",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "visualization": "linechart"
+            },
+            "name": "siem-siem-03",
+            "customWidth": "50"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let PricePerGB = 5.2;\nlet Top = Usage\n    | where TimeGenerated {TimeRange}\n    | where IsBillable == true\n    | summarize MB = sum(Quantity) by DataType\n    | top 5 by MB\n    | project DataType;\nUsage\n| where TimeGenerated {TimeRange}\n| where IsBillable == true\n| extend Table = iff(DataType in (Top), DataType, \"Other\")\n| summarize Cost = round(sum(Quantity) / 1024.0 * PricePerGB, 2) by bin(TimeGenerated, 1d), Table",
+              "size": 1,
+              "title": "📈 Daily Cost by Table",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "visualization": "linechart",
+              "timeContextFromParameter": "TimeRange"
+            },
+            "name": "siem-siem-04",
+            "customWidth": "50"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
               "query": "let PricePerGB = 5.2;\nlet Start = {TimeRange:start};\nlet End = {TimeRange:end};\nlet Span = End - Start;\nlet Cur = Usage\n    | where TimeGenerated between (Start .. End)\n    | where IsBillable == true\n    | summarize GB = sum(Quantity) / 1024.0 by DataType, Solution;\nlet Prev = Usage\n    | where TimeGenerated between ((Start - Span) .. Start)\n    | where IsBillable == true\n    | summarize PrevGB = sum(Quantity) / 1024.0 by DataType;\nlet Total = toscalar(Cur | summarize sum(GB));\nCur\n| lookup kind=leftouter Prev on DataType\n| extend PctOfTotal = round(100.0 * GB / Total, 1),\n         Change = case(isnull(PrevGB) or PrevGB == 0, \"🆕 New\",\n                       GB > PrevGB * 1.5, strcat(\"📈 +\", round(100.0 * (GB - PrevGB) / PrevGB, 0), \"%\"),\n                       GB < PrevGB * 0.5, strcat(\"📉 \", round(100.0 * (GB - PrevGB) / PrevGB, 0), \"%\"),\n                       strcat(round(100.0 * (GB - PrevGB) / PrevGB, 0), \"%\")),\n         EstCost = round(GB * PricePerGB, 2)\n| sort by GB desc\n| project Table = DataType, Solution, GB = round(GB, 3), PctOfTotal, PrevGB = round(PrevGB, 3), Change, EstCost",
               "size": 0,
               "title": "🔝 Top Tables",
@@ -2567,7 +2596,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-03"
+            "name": "siem-siem-05"
           },
           {
             "type": 3,
@@ -2584,7 +2613,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-04"
+            "name": "siem-siem-06"
           },
           {
             "type": 3,
@@ -2601,7 +2630,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-05"
+            "name": "siem-siem-07"
           },
           {
             "type": 3,
@@ -2618,7 +2647,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-06"
+            "name": "siem-siem-08"
           },
           {
             "type": 3,
@@ -2635,7 +2664,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-07"
+            "name": "siem-siem-09"
           },
           {
             "type": 3,
@@ -2652,7 +2681,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-08"
+            "name": "siem-siem-10"
           },
           {
             "type": 3,
@@ -2670,7 +2699,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-09"
+            "name": "siem-siem-11"
           },
           {
             "type": 3,
@@ -2687,7 +2716,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-10"
+            "name": "siem-siem-12"
           },
           {
             "type": 3,
@@ -2704,7 +2733,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-11"
+            "name": "siem-siem-13"
           },
           {
             "type": 3,
@@ -2721,7 +2750,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-12"
+            "name": "siem-siem-14"
           },
           {
             "type": 3,
@@ -2739,7 +2768,7 @@
                 "rowLimit": 1000
               }
             },
-            "name": "siem-siem-13"
+            "name": "siem-siem-15"
           }
         ]
       },

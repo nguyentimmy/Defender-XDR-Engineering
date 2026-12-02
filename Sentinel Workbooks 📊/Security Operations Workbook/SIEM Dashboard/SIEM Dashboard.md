@@ -6,6 +6,8 @@ The SIEM Dashboard tab of the Security Operations Workbook covers the health of 
 |---|---|---|
 | 📊 Ingestion Summary | Tiles | GB today, 7-day daily average, last 30 days, estimated monthly cost, free data, active tables |
 | 📈 Daily Ingestion by Table | Column chart (stacked) | GB per day for the top 10 tables, with the rest grouped as Other |
+| 💹 Daily Cost Trend | Line chart | 60 days of daily cost vs. expected cost and a spike threshold |
+| 📈 Daily Cost by Table | Line chart | Daily cost of the top 5 tables plus Other |
 | 🔝 Top Tables | Grid | GB, share of total, change from the previous period and estimated cost per table |
 | 💰 Monthly Cost | Grid | Billable GB, ingestion, retention and total cost per month for the last 12 months, with month-over-month change |
 | 💵 Overall Cost | Grid | Ingestion, retention and total cost per table, share of the bill, and data lake savings |
@@ -78,6 +80,42 @@ Usage
 | extend Table = iff(DataType in (Top), DataType, "Other")
 | summarize GB = round(sum(Quantity) / 1024.0, 3) by bin(TimeGenerated, 1d), Table
 | render columnchart
+```
+
+## 💹 Daily Cost Trend
+Line chart. Last 60 days of daily ingestion cost against the expected cost (weekly pattern included) and a spike threshold. Days where **Daily Cost** climbs above **Spike Threshold** are cost spikes; check **🚨 Ingestion Anomalies** and **🖥️ Top Noisy Sources** for the cause.
+
+```kql
+let PricePerGB = 5.2;   // your effective $/GB (Sentinel + Log Analytics, after commitment discounts)
+Usage
+| where TimeGenerated > startofday(ago(60d))
+| where IsBillable == true
+| make-series MB = sum(Quantity) default = 0 on TimeGenerated from startofday(ago(60d)) to startofday(now()) step 1d
+| extend DailyCost = series_multiply(MB, PricePerGB / 1024.0)
+| extend (Flags, Score, Expected) = series_decompose_anomalies(DailyCost, 2.5, 7, "linefit")
+| extend Stats = series_stats_dynamic(series_subtract(DailyCost, Expected))
+| extend SpikeThreshold = series_add(Expected, repeat(2.5 * todouble(Stats.stdev), array_length(DailyCost)))
+| project TimeGenerated, DailyCost, Expected, SpikeThreshold
+| render timechart
+```
+
+## 📈 Daily Cost by Table
+Line chart. Daily ingestion cost for the 5 most expensive tables over the selected range, everything else grouped as Other. A table whose line jumps is the one driving a spike.
+
+```kql
+let PricePerGB = 5.2;
+let Top = Usage
+    | where TimeGenerated {TimeRange}
+    | where IsBillable == true
+    | summarize MB = sum(Quantity) by DataType
+    | top 5 by MB
+    | project DataType;
+Usage
+| where TimeGenerated {TimeRange}
+| where IsBillable == true
+| extend Table = iff(DataType in (Top), DataType, "Other")
+| summarize Cost = round(sum(Quantity) / 1024.0 * PricePerGB, 2) by bin(TimeGenerated, 1d), Table
+| render timechart
 ```
 
 ## 🔝 Top Tables
