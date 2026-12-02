@@ -1626,7 +1626,7 @@ Four small panels that sit under the timeline. They use the same `{DeviceName}` 
 
 | Panel | Visualization | Shows |
 |---|---|---|
-| 🖥️ Device Info | Grid | Device profile: OS, last seen, IPs, MAC, internet exposure, group, tags, asset value and sensor health |
+| 🖥️ Device Info | Grid | Device profile: OS, last seen, IPs, MAC, internet exposure, group, tags, asset value, sensor health, isolation or containment, troubleshooting mode and last AV scans |
 | ⚙️ Processes | Grid | Top 9 processes by run count, with everything else grouped as **Other** |
 | 📋 Details | Grid | Every process and command line on the device, newest first |
 | 🎯 IOC | Grid | Top 9 domains and public IPs by connection count, with the rest grouped as **Other** |
@@ -1646,11 +1646,51 @@ let Net = DeviceNetworkInfo
     | extend IPAddr = tostring(IP.IPAddress)
     | where isnotempty(IPAddr) and not(IPAddr startswith "127." or IPAddr startswith "fe80" or IPAddr == "::1")
     | summarize PrivateIPs = make_set(IPAddr, 5), MACs = make_set_if(MacAddress, isnotempty(MacAddress), 3) by DeviceId;
+let AvEvents = DeviceEvents
+    | where TimeGenerated > ago(30d)
+    | where isnotempty(TargetDevice) and DeviceName has TargetDevice
+    | where ActionType in ("AntivirusTroubleshootModeEvent", "AntivirusScanCompleted", "AntivirusScanCancelled", "AntivirusScanFailed")
+    | extend AF = parse_json(AdditionalFields)
+    | extend ScanType = case(tostring(AF.ScanParametersIndex) == "2" or tostring(AF) has "Full", "Full",
+                             tostring(AF.ScanParametersIndex) == "1" or tostring(AF) has "Quick", "Quick", "Other");
+let Trouble = AvEvents
+    | where ActionType == "AntivirusTroubleshootModeEvent"
+    | summarize arg_max(TimeGenerated, AF) by DeviceId
+    | project DeviceId, TSTime = TimeGenerated, TSReason = tostring(AF.TroubleshootingStateChangeReason);
+let LastScan = AvEvents
+    | where ActionType == "AntivirusScanCompleted"
+    | summarize arg_max(TimeGenerated, ScanType) by DeviceId
+    | project DeviceId, LastScan = TimeGenerated, LastScanType = ScanType;
+let ScanStats = AvEvents
+    | where ActionType startswith "AntivirusScan"
+    | summarize LastFull = maxif(TimeGenerated, ActionType == "AntivirusScanCompleted" and ScanType == "Full"),
+                ScanIssues = countif(ActionType != "AntivirusScanCompleted"),
+                LastIssue = maxif(TimeGenerated, ActionType != "AntivirusScanCompleted")
+             by DeviceId;
 DeviceInfo
 | where TimeGenerated > ago(30d)
 | where isnotempty(TargetDevice) and DeviceName has TargetDevice
 | summarize arg_max(TimeGenerated, *) by DeviceId
 | lookup kind=leftouter Net on DeviceId
+| lookup kind=leftouter Trouble on DeviceId
+| lookup kind=leftouter LastScan on DeviceId
+| lookup kind=leftouter ScanStats on DeviceId
+| extend Mitigation = tostring(column_ifexists("MitigationStatus", "__missing__"))
+| extend Isolation = case(
+    Mitigation == "__missing__", "❔ Unknown (check the device page)",
+    Mitigation has "Isolated", "🔴 Isolated",
+    Mitigation has "Contained", "🔴 Contained",
+    isempty(Mitigation) or Mitigation in ("{}", "[]"), "🟢 Not isolated or contained",
+    strcat("ℹ️ ", Mitigation))
+| extend TroubleshootingMode = case(
+    isnull(TSTime), "🟢 Off (not used in 30 days)",
+    TSReason has "start" and TSTime > ago(4h), strcat("🟠 On since ", format_datetime(TSTime, "yyyy-MM-dd HH:mm")),
+    strcat("🟢 Off (last used ", format_datetime(TSTime, "yyyy-MM-dd HH:mm"), ")"))
+| extend LastAVScan = iff(isnull(LastScan), "🔴 None in 30 days",
+                          strcat(iff(LastScan < ago(7d), "🟠 ", "🟢 "), format_datetime(LastScan, "yyyy-MM-dd HH:mm"), " (", LastScanType, ")")),
+         LastFullScan = iff(isnull(LastFull), "None in 30 days", format_datetime(LastFull, "yyyy-MM-dd HH:mm")),
+         ScanIssues30d = iff(coalesce(ScanIssues, 0) == 0, "0",
+                             strcat("⚠️ ", ScanIssues, " failed or cancelled (last ", format_datetime(LastIssue, "yyyy-MM-dd HH:mm"), ")"))
 | extend Tags = strcat_array(set_union(todynamic(column_ifexists("DeviceManualTags", "[]")),
                                        todynamic(column_ifexists("DeviceDynamicTags", "[]"))), ", ")
 | extend Users = strcat_array(extract_all(@'"UserName":"([^"]+)"', tostring(LoggedOnUsers)), ", ")
@@ -1668,11 +1708,18 @@ DeviceInfo
     bag_pack("Field", "ExposureLevel", "Value", tostring(column_ifexists("ExposureLevel", ""))),
     bag_pack("Field", "Onboarding", "Value", OnboardingStatus),
     bag_pack("Field", "SensorHealth", "Value", SensorHealthState),
+    bag_pack("Field", "Isolation", "Value", Isolation),
+    bag_pack("Field", "TroubleshootingMode", "Value", TroubleshootingMode),
+    bag_pack("Field", "LastAVScan", "Value", LastAVScan),
+    bag_pack("Field", "LastFullScan", "Value", LastFullScan),
+    bag_pack("Field", "AVScanIssues30d", "Value", ScanIssues30d),
     bag_pack("Field", "JoinType", "Value", tostring(column_ifexists("JoinType", ""))),
     bag_pack("Field", "LoggedOnUsers", "Value", Users))
 | mv-expand Row = Rows
 | project Field = tostring(Row.Field), Value = tostring(Row.Value)
 ```
+
+**Isolation** reads `MitigationStatus` from `DeviceInfo`. If it shows ❔ Unknown, your workspace doesn't have that column; check the device page or Action center. **TroubleshootingMode** counts as on when it started in the last 4 hours, since it turns itself off after 4 hours.
 
 ### ⚙️ Processes
 
