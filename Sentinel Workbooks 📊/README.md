@@ -1,6 +1,11 @@
 # 🛡️ Sentinel Workbooks
 
-Everything lives in one Microsoft Sentinel / Defender XDR workbook: the **[📊 Security Operations Workbook](Security%20Operations%20Workbook/README.md)**. Fleet-wide dashboards surface something worth a look, and the Incident Response Dashboard in the same workbook investigates it, so there's no switching between workbooks.
+Two Microsoft Sentinel / Defender XDR workbooks:
+
+- **[📊 Security Operations Workbook](Security%20Operations%20Workbook/README.md)**: endpoints, identity, email, incident response, SOC KPIs and SIEM health.
+- **[☁️ Cloud Operations Workbook](Cloud%20Operations%20Workbook/README.md)**: cloud workload and control-plane security, starting with AKS.
+
+In the Security Operations Workbook, fleet-wide dashboards surface something worth a look, and the Incident Response Dashboard in the same workbook investigates it, so there's no switching between workbooks.
 
 > ⚠️ This workbook does not replace alert triage. Alerts and incidents should still be investigated for a deeper investigation.
 
