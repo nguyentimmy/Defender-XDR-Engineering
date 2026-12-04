@@ -1,6 +1,6 @@
 # 🗝️ Service Principal Secret Guessed
 
-**Rule 6 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High
+**Rule 6 of 19** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High
 
 > **Catches:** Repeated bad client secrets, then a successful sign-in from the same IP
 

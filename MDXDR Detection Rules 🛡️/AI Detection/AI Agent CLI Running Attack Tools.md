@@ -1,6 +1,6 @@
 # 🧠 AI Agent CLI Running Attack Tools
 
-**Rule 17 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** Medium
+**Rule 17 of 19** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** Medium
 
 > **Catches:** Scanners and exploit tools started by Claude Code, Codex, Qwen Code, Kimi or opencode
 

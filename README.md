@@ -32,14 +32,14 @@ Everything is built and tested in an Azure homelab (Windows and Linux endpoints 
 | Set | Covers |
 | --- | --- |
 | **🤖 AI Detection** | LLM-driven offensive agents, offensive AI tooling, machine-speed discovery, scanning and sign-in spraying |
-| **☁️ Cloud Detection** | Stolen AWS keys used at machine speed, instance roles used outside AWS, permission testing, CloudWatch secret searches |
+| **☁️ Cloud Detection** | Stolen AWS keys used at machine speed, instance roles used outside AWS, permission testing, CloudWatch secret searches, ARTEX task archives in S3 |
 | **📁 Standard Detection** | Break-glass account use, DCSync, mass file encryption, MFA changes on admins, sensitive config downloads |
 
 ### 🔍 Threat Hunts
 
 | Set | Covers |
 | --- | --- |
-| **📅 Daily Hunts** | EDR evasion, LOLBins, MFA spamming, suspicious user agents, web shells, remote access tools, IOC sign-ins and more |
+| **📅 Daily Hunts** | EDR evasion, LOLBins, MFA spamming, suspicious user agents, headless browser MFA relay, web shells, remote access tools, IOC sign-ins and more |
 | **☁️ Cloud Hunts** | AWS permission testing and Cognito abuse, Key Vault bulk reads, app token sprawl, scripted Graph bursts, Azure capability checks |
 | **🧠 Threat Intelligence Hunts** | Hunts driven by current threat intelligence |
 

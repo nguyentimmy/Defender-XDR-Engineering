@@ -1,6 +1,6 @@
 # 📞 Server Callback to OAST or Tunnel Service
 
-**Rule 11 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** Medium
+**Rule 11 of 19** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** Medium
 
 > **Catches:** A server reaching interactsh, webhook bins, DNS loggers, ngrok or Cloudflare tunnels
 

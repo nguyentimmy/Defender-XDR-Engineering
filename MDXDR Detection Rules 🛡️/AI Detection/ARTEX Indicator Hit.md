@@ -1,6 +1,6 @@
 # 🎯 ARTEX Indicator Hit
 
-**Rule 4 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High
+**Rule 4 of 19** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High
 
 > **Catches:** ARTEX user agents, probe markers, host artifacts, hashes and toolkit domains
 

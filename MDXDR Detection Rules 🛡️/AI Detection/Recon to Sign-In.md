@@ -1,6 +1,6 @@
 # 🔗 Recon to Sign-In
 
-**Rule 2 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High / Medium
+**Rule 2 of 19** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High / Medium
 
 > **Catches:** An IP that probed sensitive web paths, then signed in to Entra ID
 

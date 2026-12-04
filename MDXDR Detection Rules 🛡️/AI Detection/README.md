@@ -1,6 +1,6 @@
 # 🚨 AI Agent & ARTEX Detection Rules
 
-Seventeen detection rules for autonomous AI attack agents like ARTEX, its forks (ScopeWeaver, AntiFox, Guanlan SEC and others), other agentic frameworks (Cairn, CyberStrikeAI, PentAGI, Hermes, HexStrike, Strix) and the steps their operators take. Nine run as Microsoft Sentinel scheduled analytic rules and eight as Defender custom detections. They pair with the **AI & Autonomous Threats** workbook.
+Nineteen detection rules for autonomous AI attack agents like ARTEX, its forks (ScopeWeaver, AntiFox, Guanlan SEC and others), other agentic frameworks (Cairn, CyberStrikeAI, PentAGI, Hermes, HexStrike, Strix) and the steps their operators take. Ten run as Microsoft Sentinel scheduled analytic rules and nine as Defender custom detections. They pair with the **AI & Autonomous Threats** workbook.
 
 | # | Rule | Platform | Severity | Catches |
 |---|------|----------|----------|---------|
@@ -21,6 +21,8 @@ Seventeen detection rules for autonomous AI attack agents like ARTEX, its forks 
 | 15 | [🎫 Kerberos Enumeration or Logon Fan-Out](Kerberos%20Enumeration%20or%20Logon%20Fan-Out.md) | Sentinel | High / Medium | kerbrute enumeration or spraying, and network logons to many hosts from one IP |
 | 16 | [🌐 AI Framework IOC Hit](AI%20Framework%20IOC%20Hit.md) | Sentinel | High / Medium | IPs, domains, hashes and user agents for seven agentic attack frameworks |
 | 17 | [🧠 AI Agent CLI Running Attack Tools](AI%20Agent%20CLI%20Running%20Attack%20Tools.md) | Defender | Medium | Scanners and exploit tools started by Claude Code, Codex, Qwen Code, Kimi or opencode |
+| 18 | [🛰️ ARTEX Running on a Host](ARTEX%20Running%20on%20a%20Host.md) | Defender | High | ARTEX's command shim, recording proxy login, skill scripts or slow-scan flags on a host |
+| 19 | [⏱️ Fixed-Rhythm Password Spray](Fixed-Rhythm%20Password%20Spray.md) | Sentinel | High / Medium | One IP failing sign-ins for many users at a steady, machine-timed pace |
 
 Each rule has its own file with the query, rule settings, tuning and lab testing steps.
 
@@ -28,24 +30,24 @@ Each rule has its own file with the query, rule settings, tuning and lab testing
 
 ## ☁️ Sentinel Scheduled Rules
 
-Rules 1 to 6 and 14 to 16 run as Microsoft Sentinel scheduled analytic rules.
+Rules 1 to 6, 14 to 16 and 19 run as Microsoft Sentinel scheduled analytic rules.
 
 ---
 
 ## 🛡️ Defender Custom Detections
 
-Rules 7 to 13 return one row per event, so they run as Defender custom detections: they alert faster than scheduled rules and can act on the device.
+Rules 7 to 13, 17 and 18 return one row per event, so they run as Defender custom detections: they alert faster than scheduled rules and can act on the device.
 
 ---
 
 ## 🧬 Cross-Framework Behavior Rules
 
-Rules 14 to 17 catch behaviors shared by agentic attack frameworks (ARTEX, Cairn, CyberStrikeAI, PentAGI, Hermes, HexStrike, Strix), not just one tool. Rules 14 to 16 run as Sentinel scheduled rules and rule 17 as a Defender custom detection. They're adapted from [ThreatDefence's agentic attack detections](https://github.com/ThreatDefence/agentic-attack-detections).
+Rules 14 to 17 and 19 catch behaviors shared by agentic attack frameworks (ARTEX, Cairn, CyberStrikeAI, PentAGI, Hermes, HexStrike, Strix), not just one tool. Rules 14 to 16 and 19 run as Sentinel scheduled rules and rule 17 as a Defender custom detection. They're adapted from [ThreatDefence's agentic attack detections](https://github.com/ThreatDefence/agentic-attack-detections).
 
 ---
 
 ## 🛠️ Creating the Rules
 
-**Sentinel rules (1 to 6 and 14 to 16):** go to **Microsoft Sentinel > Analytics > Create > Scheduled query rule** (in the Defender portal: **Microsoft Sentinel > Configuration > Analytics**). Enter the name and severity from the rule's settings, paste the query, map entities, add custom details, the alert name format and (for rules 1, 2, 15 and 16) the severity column, set the schedule and threshold, turn on incident creation and alert grouping, then **Review + create**.
+**Sentinel rules (1 to 6, 14 to 16 and 19):** go to **Microsoft Sentinel > Analytics > Create > Scheduled query rule** (in the Defender portal: **Microsoft Sentinel > Configuration > Analytics**). Enter the name and severity from the rule's settings, paste the query, map entities, add custom details, the alert name format and (for rules 1, 2, 15, 16 and 19) the severity column, set the schedule and threshold, turn on incident creation and alert grouping, then **Review + create**.
 
-**Defender custom detections (7 to 13 and 17):** in the Defender portal, go to **Hunting > Advanced hunting**, run the query, and select **Create detection rule**. Enter the name, severity, category and frequency, map the impacted entities, add any actions, set the scope (exclude pentest device groups), then **Submit**. If Defender won't accept **Continuous (NRT)** for a query, choose **Every hour**.
+**Defender custom detections (7 to 13, 17 and 18):** in the Defender portal, go to **Hunting > Advanced hunting**, run the query, and select **Create detection rule**. Enter the name, severity, category and frequency, map the impacted entities, add any actions, set the scope (exclude pentest device groups), then **Submit**. If Defender won't accept **Continuous (NRT)** for a query, choose **Every hour**.
