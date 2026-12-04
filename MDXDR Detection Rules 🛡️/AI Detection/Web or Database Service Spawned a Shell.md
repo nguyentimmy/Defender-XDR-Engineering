@@ -1,6 +1,6 @@
 # 🐚 Web or Database Service Spawned a Shell
 
-**Rule 10 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** High
+**Rule 10 of 19** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** High
 
 > **Catches:** IIS, Apache, nginx, Tomcat or SQL Server starting a shell or download tool
 

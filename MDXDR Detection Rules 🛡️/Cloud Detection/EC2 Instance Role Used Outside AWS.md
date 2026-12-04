@@ -1,6 +1,6 @@
 # 🪪 EC2 Instance Role Used Outside AWS
 
-**Rule 1 of 4** in the Cloud Detection set ([all rules](README.md)) · **Severity:** High / Medium
+**Rule 1 of 5** in the Cloud Detection set ([all rules](README.md)) · **Severity:** High / Medium
 
 > **Catches:** An instance role's credentials called AWS from a new public address the role has never used
 

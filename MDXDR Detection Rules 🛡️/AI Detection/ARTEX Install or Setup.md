@@ -1,6 +1,6 @@
 # 📦 ARTEX Install or Setup
 
-**Rule 13 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** High
+**Rule 13 of 19** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** High
 
 > **Catches:** Cloning, installing or bringing up ARTEX or a renamed fork
 

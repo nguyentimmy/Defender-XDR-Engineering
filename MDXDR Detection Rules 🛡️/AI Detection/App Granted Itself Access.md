@@ -1,6 +1,6 @@
 # 👑 App Granted Itself Access
 
-**Rule 5 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High
+**Rule 5 of 19** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High
 
 > **Catches:** An app assigning itself a role or adding its own credential
 

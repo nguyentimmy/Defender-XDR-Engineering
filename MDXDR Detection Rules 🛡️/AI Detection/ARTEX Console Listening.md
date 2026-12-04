@@ -1,6 +1,6 @@
 # 🖥️ ARTEX Console Listening
 
-**Rule 12 of 17** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** High
+**Rule 12 of 19** in the AI Detection set ([all rules](README.md)) · **Platform:** Defender · **Severity:** High
 
 > **Catches:** A process listening on ARTEX console ports, or the backdoored console binary
 
