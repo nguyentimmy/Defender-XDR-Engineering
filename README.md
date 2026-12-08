@@ -34,6 +34,7 @@ Everything is built and tested in an Azure homelab (Windows and Linux endpoints 
 | **🤖 AI Detection** | LLM-driven offensive agents, offensive AI tooling, machine-speed discovery, scanning and sign-in spraying |
 | **☁️ Cloud Detection** | Stolen AWS keys used at machine speed, instance roles used outside AWS, permission testing, CloudWatch secret searches, ARTEX task archives in S3 |
 | **📁 Standard Detection** | Break-glass account use, DCSync, mass file encryption, MFA changes on admins, sensitive config downloads |
+| **🔁 Detection as Code** | SOP for managing Sentinel rules in GitHub with reviewed PRs and automatic deployment through Sentinel Repositories |
 
 ### 🔍 Threat Hunts
 
