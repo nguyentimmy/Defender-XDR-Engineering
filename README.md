@@ -10,6 +10,7 @@ Everything a SOC needs around the Microsoft stack, in one place:
 
 - **🚨 Detect:** high-fidelity analytics rules for identity, endpoint, cloud and AI-driven attacks
 - **🔍 Hunt:** daily and cloud hunts for activity that's too noisy for an alert
+- **🩹 Prioritize:** vulnerability exposure from Defender TVM and CISA KEV, with a Power BI report
 - **🧭 Investigate:** risk-scored device, user, email and data exfil investigations
 - **🩺 Operate:** EDR posture (AV, ASR, AIR, scan coverage, sensor health), SOC KPIs, SIEM health and cost
 - **🤖 Respond:** Logic App playbooks that contain threats automatically
@@ -24,6 +25,7 @@ Everything is built and tested in an Azure homelab (Windows and Linux endpoints 
 | --- | --- |
 | 🛡️ [MDXDR Detection Rules](MDXDR%20Detection%20Rules%20🛡️/) | Analytics rules, one file per rule, with settings, tuning, response steps and lab tests |
 | 🔍 [MDXDR Threat Hunts](MDXDR%20Threat%20Hunts%20🔍/) | Daily, cloud and threat intelligence hunts |
+| 🩹 [MDXDR Vulnerability Management](MDXDR%20Vulnerability%20Management%20🩹/) | Defender TVM hunts (CISA KEV, exploitable, zero-day candidates, internet-facing) and a dark-themed Power BI report |
 | 📊 [Sentinel Workbooks](Sentinel%20Workbooks%20📊/) | The Security Operations workbook (6 tabs, deployable JSON, standalone KQL) and the Cloud Security workbook (AKS) |
 | 📚 [Sentinel Playbooks](Sentinel%20Playbooks%20📚/) | SOAR playbooks |
 
