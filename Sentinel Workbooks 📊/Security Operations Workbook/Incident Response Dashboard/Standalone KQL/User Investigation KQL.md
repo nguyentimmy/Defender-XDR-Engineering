@@ -427,6 +427,77 @@ union isfuzzy=true
 
 ---
 
+## ✅ Successful Logins
+
+<details>
+<summary>📜 Show KQL (59 lines)</summary>
+
+```kql
+let LookbackWindow = 7d;   // lookback, change as needed
+let TargetUser = "";   // user UPN, or leave empty for all users
+let LegacyClients = dynamic([
+    "Exchange ActiveSync", "IMAP4", "POP3", "Authenticated SMTP", "Other clients",
+    "Exchange Web Services", "AutoDiscover", "Offline Address Book",
+    "Outlook Anywhere (RPC over HTTP)", "Exchange Online PowerShell"]);
+let Base = SigninLogs
+    | where TimeGenerated between (ago(30d) .. ago(LookbackWindow))
+    | where tolower(UserPrincipalName) == TargetUser and ResultType == "0";
+let BaseCountries = toscalar(Base | summarize make_set(tostring(LocationDetails.countryOrRegion), 200));
+let BaseIPs = toscalar(Base | summarize make_set(IPAddress, 1000));
+union isfuzzy=true
+    (SigninLogs
+        | where TimeGenerated > ago(LookbackWindow)
+        | where tolower(UserPrincipalName) == TargetUser and ResultType == "0"
+        | extend SignInType = "Interactive", Loc = LocationDetails, Dev = DeviceDetail,
+                 AuthDetails = todynamic(AuthenticationDetails)),
+    (AADNonInteractiveUserSignInLogs
+        | where TimeGenerated > ago(LookbackWindow)
+        | where tolower(UserPrincipalName) == TargetUser and ResultType == "0"
+        | extend SignInType = "Non-interactive", Loc = todynamic(LocationDetails), Dev = todynamic(DeviceDetail),
+                 AuthDetails = todynamic(AuthenticationDetails))
+| extend Country = tostring(Loc.countryOrRegion),
+         Location = strcat(tostring(Loc.city), ", ", tostring(Loc.countryOrRegion)),
+         OSBrowser = strcat(tostring(Dev.operatingSystem), " | ", tostring(split(tostring(Dev.browser), " ")[0])),
+         DeviceName = tostring(Dev.displayName),
+         Managed = tostring(Dev.isCompliant) =~ "true" or tostring(Dev.isManaged) =~ "true" or isnotempty(tostring(Dev.trustType))
+| mv-apply A = AuthDetails on (
+    where tostring(A.succeeded) =~ "true"
+    | where tostring(A.authenticationMethod) !in ("", "Previously satisfied")
+    | summarize Methods = strcat_array(make_set(tostring(A.authenticationMethod), 5), ", "))
+| summarize FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated),
+            Interactive = countif(SignInType == "Interactive"),
+            NonInteractive = countif(SignInType == "Non-interactive"),
+            Apps = make_set(AppDisplayName, 8),
+            AuthMethods = make_set_if(Methods, isnotempty(Methods), 5),
+            OSBrowsers = make_set(OSBrowser, 5),
+            Devices = make_set_if(DeviceName, isnotempty(DeviceName), 5),
+            AnyManaged = max(toint(Managed)),
+            SingleFactor = countif(SignInType == "Interactive" and AuthenticationRequirement == "singleFactorAuthentication"),
+            Legacy = countif(ClientAppUsed in (LegacyClients)),
+            Risky = countif(RiskLevelDuringSignIn in ("medium", "high")),
+            ASN = take_any(AutonomousSystemNumber)
+         by IPAddress, Location, Country
+| extend Flags = strcat_array(array_concat(
+    iff(not(set_has_element(BaseIPs, IPAddress)), dynamic(["🆕 New IP"]), dynamic([])),
+    iff(isnotempty(Country) and not(set_has_element(BaseCountries, Country)), dynamic(["🌍 New Country"]), dynamic([])),
+    iff(SingleFactor > 0, dynamic(["🔓 Single-Factor"]), dynamic([])),
+    iff(Legacy > 0, dynamic(["🧓 Legacy Auth"]), dynamic([])),
+    iff(AnyManaged == 0, dynamic(["📵 Unmanaged Device"]), dynamic([])),
+    iff(Risky > 0, dynamic(["🚨 Risky"]), dynamic([]))), " ")
+| extend RiskScore = toint(
+    iff(Flags has "Risky", 3, 0) + iff(Flags has "New Country", 3, 0) + iff(Flags has "New IP", 2, 0)
+    + iff(Flags has "Legacy Auth", 2, 0) + iff(Flags has "Single-Factor", 1, 0) + iff(Flags has "Unmanaged", 1, 0))
+| extend Severity = case(RiskScore >= 6, "🔴 High", RiskScore >= 3, "🟠 Medium", RiskScore >= 1, "🟡 Low", "⚪ Normal")
+| extend SignIns = Interactive + NonInteractive
+| sort by RiskScore desc, LastSeen desc
+| project Severity, Flags, IPAddress, Location, ASN, FirstSeen, LastSeen, SignIns, Interactive, NonInteractive,
+          AuthMethods, Apps, Devices, OSBrowsers
+```
+
+</details>
+
+---
+
 ## 🧹 Containment Status
 
 <details>

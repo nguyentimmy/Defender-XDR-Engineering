@@ -49,6 +49,7 @@ Filter on **Phase** to answer "was the user only targeted?" versus "did someone 
 | **Temporary Access Pass** | A TAP issued for the user (higher risk when someone else issued it, the help desk social-engineering path) and any sign-in that used one |
 | **Containment Status** | Whether sessions were revoked, the password and MFA reset by an admin, and the account disabled ([panel](#-containment-status-panel)) |
 | **Sign-In Activity** | Every interactive and non-interactive sign-in, flagged against the user's 30-day baseline ([panel](#-sign-in-activity-panel)) |
+| **Successful Logins** | Every successful sign-in grouped by IP: first and last seen, apps, devices and MFA method, with new IPs and weak sign-ins flagged ([panel](#-successful-logins-panel)) |
 
 ---
 
@@ -492,6 +493,98 @@ union isfuzzy=true
 - Sort by **Severity** to surface flagged rows first, or by **TimeGenerated** to read the timeline.
 - Non-interactive sign-ins are token refreshes from apps already signed in. A new IP there after a password reset points to a stolen token or session.
 - The baseline covers only the 30 days **before** the time range, so the attacker's own sign-ins don't count as normal.
+
+---
+
+## ✅ Successful Logins Panel
+
+Every **successful** sign-in for the selected user, one row per IP address: where they signed in from, when that IP was first and last used, which apps and devices it touched, and how the user proved who they were. Use it to answer "where has this account actually been used?" and to spot an attacker's IP hiding among normal logins.
+
+**Visualization:** Grid  ·  **Parameters:** `{UserPrincipalName}` (required), `{TimeRange}`
+
+| Flag | Meaning |
+| --- | --- |
+| 🆕 New IP | Not seen in the user's successful sign-ins in the 30 days before the time range |
+| 🌍 New Country | Country not seen in the 30-day baseline |
+| 🔓 Single-Factor | Password only, no MFA on an interactive sign-in |
+| 🧓 Legacy Auth | IMAP, POP, SMTP, ActiveSync or other legacy clients |
+| 📵 Unmanaged Device | No registered or compliant device behind the sign-in |
+| 🚨 Risky | Entra ID rated a sign-in from this IP medium or high risk |
+
+⏱️ **Time range:** Set in query. The query uses its own lookback, so the TimeRange picker would cut it short.
+
+<details>
+<summary>📜 Show KQL (59 lines)</summary>
+
+```kql
+// Time range: Set in query (uses its own lookback)
+let TargetUser = tolower(trim(" ", "{UserPrincipalName}"));
+let LegacyClients = dynamic([
+    "Exchange ActiveSync", "IMAP4", "POP3", "Authenticated SMTP", "Other clients",
+    "Exchange Web Services", "AutoDiscover", "Offline Address Book",
+    "Outlook Anywhere (RPC over HTTP)", "Exchange Online PowerShell"]);
+let Base = SigninLogs
+    | where TimeGenerated between (ago(30d) .. {TimeRange:start})
+    | where tolower(UserPrincipalName) == TargetUser and ResultType == "0";
+let BaseCountries = toscalar(Base | summarize make_set(tostring(LocationDetails.countryOrRegion), 200));
+let BaseIPs = toscalar(Base | summarize make_set(IPAddress, 1000));
+union isfuzzy=true
+    (SigninLogs
+        | where TimeGenerated {TimeRange}
+        | where tolower(UserPrincipalName) == TargetUser and ResultType == "0"
+        | extend SignInType = "Interactive", Loc = LocationDetails, Dev = DeviceDetail,
+                 AuthDetails = todynamic(AuthenticationDetails)),
+    (AADNonInteractiveUserSignInLogs
+        | where TimeGenerated {TimeRange}
+        | where tolower(UserPrincipalName) == TargetUser and ResultType == "0"
+        | extend SignInType = "Non-interactive", Loc = todynamic(LocationDetails), Dev = todynamic(DeviceDetail),
+                 AuthDetails = todynamic(AuthenticationDetails))
+| extend Country = tostring(Loc.countryOrRegion),
+         Location = strcat(tostring(Loc.city), ", ", tostring(Loc.countryOrRegion)),
+         OSBrowser = strcat(tostring(Dev.operatingSystem), " | ", tostring(split(tostring(Dev.browser), " ")[0])),
+         DeviceName = tostring(Dev.displayName),
+         Managed = tostring(Dev.isCompliant) =~ "true" or tostring(Dev.isManaged) =~ "true" or isnotempty(tostring(Dev.trustType))
+| mv-apply A = AuthDetails on (
+    where tostring(A.succeeded) =~ "true"
+    | where tostring(A.authenticationMethod) !in ("", "Previously satisfied")
+    | summarize Methods = strcat_array(make_set(tostring(A.authenticationMethod), 5), ", "))
+| summarize FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated),
+            Interactive = countif(SignInType == "Interactive"),
+            NonInteractive = countif(SignInType == "Non-interactive"),
+            Apps = make_set(AppDisplayName, 8),
+            AuthMethods = make_set_if(Methods, isnotempty(Methods), 5),
+            OSBrowsers = make_set(OSBrowser, 5),
+            Devices = make_set_if(DeviceName, isnotempty(DeviceName), 5),
+            AnyManaged = max(toint(Managed)),
+            SingleFactor = countif(SignInType == "Interactive" and AuthenticationRequirement == "singleFactorAuthentication"),
+            Legacy = countif(ClientAppUsed in (LegacyClients)),
+            Risky = countif(RiskLevelDuringSignIn in ("medium", "high")),
+            ASN = take_any(AutonomousSystemNumber)
+         by IPAddress, Location, Country
+| extend Flags = strcat_array(array_concat(
+    iff(not(set_has_element(BaseIPs, IPAddress)), dynamic(["🆕 New IP"]), dynamic([])),
+    iff(isnotempty(Country) and not(set_has_element(BaseCountries, Country)), dynamic(["🌍 New Country"]), dynamic([])),
+    iff(SingleFactor > 0, dynamic(["🔓 Single-Factor"]), dynamic([])),
+    iff(Legacy > 0, dynamic(["🧓 Legacy Auth"]), dynamic([])),
+    iff(AnyManaged == 0, dynamic(["📵 Unmanaged Device"]), dynamic([])),
+    iff(Risky > 0, dynamic(["🚨 Risky"]), dynamic([]))), " ")
+| extend RiskScore = toint(
+    iff(Flags has "Risky", 3, 0) + iff(Flags has "New Country", 3, 0) + iff(Flags has "New IP", 2, 0)
+    + iff(Flags has "Legacy Auth", 2, 0) + iff(Flags has "Single-Factor", 1, 0) + iff(Flags has "Unmanaged", 1, 0))
+| extend Severity = case(RiskScore >= 6, "🔴 High", RiskScore >= 3, "🟠 Medium", RiskScore >= 1, "🟡 Low", "⚪ Normal")
+| extend SignIns = Interactive + NonInteractive
+| sort by RiskScore desc, LastSeen desc
+| project Severity, Flags, IPAddress, Location, ASN, FirstSeen, LastSeen, SignIns, Interactive, NonInteractive,
+          AuthMethods, Apps, Devices, OSBrowsers
+```
+
+</details>
+
+**💡 Tips**
+
+- An IP with only **Non-interactive** sign-ins and no interactive one is a token being reused from somewhere the user never logged in: a classic stolen-session sign.
+- Check **FirstSeen** against the incident timeline: an IP that first appears right after a phishing click or password reset is the one to block.
+- **AuthMethods** shows how the sign-in was proven (password, authenticator app, FIDO2, Temporary Access Pass). Password alone from a new IP is the red flag.
 
 ---
 
