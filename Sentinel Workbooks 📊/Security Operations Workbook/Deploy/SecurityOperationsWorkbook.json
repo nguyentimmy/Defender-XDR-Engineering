@@ -1356,6 +1356,23 @@
                   "type": 3,
                   "content": {
                     "version": "KqlItem/1.0",
+                    "query": "// Time range: Set in query (uses its own lookback)\nlet TargetUser = tolower(trim(\" \", \"{UserPrincipalName}\"));\nlet LegacyClients = dynamic([\n    \"Exchange ActiveSync\", \"IMAP4\", \"POP3\", \"Authenticated SMTP\", \"Other clients\",\n    \"Exchange Web Services\", \"AutoDiscover\", \"Offline Address Book\",\n    \"Outlook Anywhere (RPC over HTTP)\", \"Exchange Online PowerShell\"]);\nlet Base = SigninLogs\n    | where TimeGenerated between (ago(30d) .. {TimeRange:start})\n    | where tolower(UserPrincipalName) == TargetUser and ResultType == \"0\";\nlet BaseCountries = toscalar(Base | summarize make_set(tostring(LocationDetails.countryOrRegion), 200));\nlet BaseIPs = toscalar(Base | summarize make_set(IPAddress, 1000));\nunion isfuzzy=true\n    (SigninLogs\n        | where TimeGenerated {TimeRange}\n        | where tolower(UserPrincipalName) == TargetUser and ResultType == \"0\"\n        | extend SignInType = \"Interactive\", Loc = LocationDetails, Dev = DeviceDetail,\n                 AuthDetails = todynamic(AuthenticationDetails)),\n    (AADNonInteractiveUserSignInLogs\n        | where TimeGenerated {TimeRange}\n        | where tolower(UserPrincipalName) == TargetUser and ResultType == \"0\"\n        | extend SignInType = \"Non-interactive\", Loc = todynamic(LocationDetails), Dev = todynamic(DeviceDetail),\n                 AuthDetails = todynamic(AuthenticationDetails))\n| extend Country = tostring(Loc.countryOrRegion),\n         Location = strcat(tostring(Loc.city), \", \", tostring(Loc.countryOrRegion)),\n         OSBrowser = strcat(tostring(Dev.operatingSystem), \" | \", tostring(split(tostring(Dev.browser), \" \")[0])),\n         DeviceName = tostring(Dev.displayName),\n         Managed = tostring(Dev.isCompliant) =~ \"true\" or tostring(Dev.isManaged) =~ \"true\" or isnotempty(tostring(Dev.trustType))\n| mv-apply A = AuthDetails on (\n    where tostring(A.succeeded) =~ \"true\"\n    | where tostring(A.authenticationMethod) !in (\"\", \"Previously satisfied\")\n    | summarize Methods = strcat_array(make_set(tostring(A.authenticationMethod), 5), \", \"))\n| summarize FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated),\n            Interactive = countif(SignInType == \"Interactive\"),\n            NonInteractive = countif(SignInType == \"Non-interactive\"),\n            Apps = make_set(AppDisplayName, 8),\n            AuthMethods = make_set_if(Methods, isnotempty(Methods), 5),\n            OSBrowsers = make_set(OSBrowser, 5),\n            Devices = make_set_if(DeviceName, isnotempty(DeviceName), 5),\n            AnyManaged = max(toint(Managed)),\n            SingleFactor = countif(SignInType == \"Interactive\" and AuthenticationRequirement == \"singleFactorAuthentication\"),\n            Legacy = countif(ClientAppUsed in (LegacyClients)),\n            Risky = countif(RiskLevelDuringSignIn in (\"medium\", \"high\")),\n            ASN = take_any(AutonomousSystemNumber)\n         by IPAddress, Location, Country\n| extend Flags = strcat_array(array_concat(\n    iff(not(set_has_element(BaseIPs, IPAddress)), dynamic([\"🆕 New IP\"]), dynamic([])),\n    iff(isnotempty(Country) and not(set_has_element(BaseCountries, Country)), dynamic([\"🌍 New Country\"]), dynamic([])),\n    iff(SingleFactor > 0, dynamic([\"🔓 Single-Factor\"]), dynamic([])),\n    iff(Legacy > 0, dynamic([\"🧓 Legacy Auth\"]), dynamic([])),\n    iff(AnyManaged == 0, dynamic([\"📵 Unmanaged Device\"]), dynamic([])),\n    iff(Risky > 0, dynamic([\"🚨 Risky\"]), dynamic([]))), \" \")\n| extend RiskScore = toint(\n    iff(Flags has \"Risky\", 3, 0) + iff(Flags has \"New Country\", 3, 0) + iff(Flags has \"New IP\", 2, 0)\n    + iff(Flags has \"Legacy Auth\", 2, 0) + iff(Flags has \"Single-Factor\", 1, 0) + iff(Flags has \"Unmanaged\", 1, 0))\n| extend Severity = case(RiskScore >= 6, \"🔴 High\", RiskScore >= 3, \"🟠 Medium\", RiskScore >= 1, \"🟡 Low\", \"⚪ Normal\")\n| extend SignIns = Interactive + NonInteractive\n| sort by RiskScore desc, LastSeen desc\n| project Severity, Flags, IPAddress, Location, ASN, FirstSeen, LastSeen, SignIns, Interactive, NonInteractive,\n          AuthMethods, Apps, Devices, OSBrowsers",
+                    "size": 0,
+                    "title": "✅ Successful Logins",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "table",
+                    "gridSettings": {
+                      "filter": true,
+                      "rowLimit": 1000
+                    }
+                  },
+                  "name": "ir-user-03"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
                     "query": "// Time range: TimeRange parameter\nlet TargetUser = tolower(trim(\" \", \"{UserPrincipalName}\"));\nAuditLogs\n| where TimeGenerated {TimeRange}\n| where isnotempty(TargetUser)\n| extend Target = tolower(tostring(TargetResources[0].userPrincipalName)),\n         Actor  = tolower(coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)))\n| where Target == TargetUser\n| summarize Revoked  = maxif(TimeGenerated, OperationName has_any (\"refresh tokens\", \"sign-in sessions\", \"Revoke\")),\n            PwReset  = maxif(TimeGenerated, OperationName has \"password\" and OperationName !has \"security info\" and Actor != Target),\n            MfaReset = maxif(TimeGenerated, OperationName has \"security info\" and Actor != Target),\n            Disabled = maxif(TimeGenerated, OperationName == \"Disable account\")\n| where isnotempty(TargetUser)\n| extend Contained = isnotnull(Revoked) and isnotnull(PwReset)\n| extend Rows = pack_array(\n    bag_pack(\"Order\", 1, \"Metric\", \"🧹 Contained\", \"Done\", Contained, \"When\", \"\"),\n    bag_pack(\"Order\", 2, \"Metric\", \"🔒 Sessions Revoked\", \"Done\", isnotnull(Revoked), \"When\", format_datetime(Revoked, \"yyyy-MM-dd HH:mm\")),\n    bag_pack(\"Order\", 3, \"Metric\", \"🔐 Password Reset by Admin\", \"Done\", isnotnull(PwReset), \"When\", format_datetime(PwReset, \"yyyy-MM-dd HH:mm\")),\n    bag_pack(\"Order\", 4, \"Metric\", \"📱 MFA Reset by Admin\", \"Done\", isnotnull(MfaReset), \"When\", format_datetime(MfaReset, \"yyyy-MM-dd HH:mm\")),\n    bag_pack(\"Order\", 5, \"Metric\", \"⛔ Account Disabled\", \"Done\", isnotnull(Disabled), \"When\", format_datetime(Disabled, \"yyyy-MM-dd HH:mm\")))\n| mv-expand Row = Rows\n| extend Order = toint(Row.Order), Metric = tostring(Row.Metric), Done = tobool(Row.Done), When = tostring(Row.When)\n| extend Status = case(Order == 1 and Done, \"✅ Yes\", Order == 1, \"❌ No\", Order == 5 and not(Done), \"➖ No\", Done, \"✅ Done\", \"❌ Not done\")\n| sort by Order asc\n| project Metric, Status, When",
                     "size": 1,
                     "title": "🧹 Containment Status",
@@ -1379,7 +1396,7 @@
                       }
                     }
                   },
-                  "name": "ir-user-03"
+                  "name": "ir-user-04"
                 },
                 {
                   "type": 3,
@@ -1397,7 +1414,7 @@
                       "rowLimit": 1000
                     }
                   },
-                  "name": "ir-user-04"
+                  "name": "ir-user-05"
                 },
                 {
                   "type": 3,
@@ -1414,7 +1431,7 @@
                       "rowLimit": 1000
                     }
                   },
-                  "name": "ir-user-05"
+                  "name": "ir-user-06"
                 },
                 {
                   "type": 3,
@@ -1432,7 +1449,7 @@
                       "rowLimit": 1000
                     }
                   },
-                  "name": "ir-user-06"
+                  "name": "ir-user-07"
                 },
                 {
                   "type": 3,
@@ -1450,7 +1467,7 @@
                       "rowLimit": 1000
                     }
                   },
-                  "name": "ir-user-07"
+                  "name": "ir-user-08"
                 },
                 {
                   "type": 3,
@@ -1468,7 +1485,7 @@
                       "rowLimit": 1000
                     }
                   },
-                  "name": "ir-user-08"
+                  "name": "ir-user-09"
                 }
               ]
             },
