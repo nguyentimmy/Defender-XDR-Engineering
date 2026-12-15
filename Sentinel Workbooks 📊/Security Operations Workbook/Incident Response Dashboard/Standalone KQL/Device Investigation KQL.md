@@ -12,7 +12,7 @@ The queries behind the **Device Investigation** dashboard, with the workbook par
 ## 🧭 Device Investigation Timeline
 
 <details>
-<summary>📜 Show KQL (1515 lines)</summary>
+<summary>📜 Show KQL (1570 lines)</summary>
 
 ```kql
 let LookbackWindow = 7d;   // lookback, change as needed
@@ -1373,6 +1373,47 @@ union isfuzzy=true
               Detail = strcat("Driver: ", substring(FolderPath, 0, 200))
 ),
 // ============================================================
+// INITIAL ACCESS -- ClickFix / fake CAPTCHA: command pasted into the Run dialog (RunMRU)
+// ============================================================
+(
+    DeviceRegistryEvents
+    | where TimeGenerated > ago(LookbackWindow)
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | where ActionType == "RegistryValueSet"
+    | where RegistryKey endswith @"\Explorer\RunMRU"
+    | where RegistryValueName != "MRUList"
+    | where RegistryValueData has_any (
+        "powershell", "pwsh", "mshta", "curl", "wget", "bitsadmin", "certutil",
+        "rundll32", "regsvr32", "msiexec", "wscript", "cscript", "conhost",
+        "iex", "-enc", "FromBase64")
+    | project TimeGenerated, Signal = "🖱️ Initial Access: ClickFix Paste", DeviceName,
+              Account = InitiatingProcessAccountName,
+              InitiatingProcess = InitiatingProcessFileName,
+              InitiatingProcessCmd = InitiatingProcessCommandLine,
+              ChildProcess = "",
+              SHA256 = "",
+              Detail = strcat("Run dialog: ", substring(RegistryValueData, 0, 250))
+),
+// ============================================================
+// INITIAL ACCESS -- ClickFix / fake CAPTCHA: shell launched from Explorer with a lure comment
+// ============================================================
+(
+    DeviceProcessEvents
+    | where TimeGenerated > ago(LookbackWindow)
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | where InitiatingProcessFileName =~ "explorer.exe"
+    | where FileName in~ ("powershell.exe", "pwsh.exe", "mshta.exe", "cmd.exe", "conhost.exe", "curl.exe")
+    | where ProcessCommandLine has_any ("captcha", "verification", "verify you", "not a robot", "Ray ID", "Cloudflare")
+        or (ProcessCommandLine contains "#" and ProcessCommandLine has_any ("http", "iex", "-enc", "mshta"))
+    | project TimeGenerated, Signal = "🖱️ Initial Access: ClickFix Paste", DeviceName,
+              Account = AccountName,
+              InitiatingProcess = InitiatingProcessFileName,
+              InitiatingProcessCmd = InitiatingProcessCommandLine,
+              ChildProcess = FileName,
+              SHA256,
+              Detail = strcat("Explorer launch: ", substring(ProcessCommandLine, 0, 250))
+),
+// ============================================================
 // PRE-COMPROMISE -- risky files delivered from the internet or email (T1566, T1189)
 // ============================================================
 (
@@ -1523,11 +1564,25 @@ union isfuzzy=true
 | extend ThreatName = coalesce(ThreatName, ""), Action = coalesce(Action, "")
 | extend InitiatingProcessCmd = substring(InitiatingProcessCmd, 0, 120)
 | extend Detail = substring(Detail, 0, 150)
+// ============================================================
+// DEVICE GROUP - Defender device group and registry tag, so a hit on a
+// pentest or admin box reads differently from one on a standard laptop
+// ============================================================
+| lookup kind=leftouter (
+    DeviceInfo
+    | where TimeGenerated > ago(14d)
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | summarize arg_max(TimeGenerated, MachineGroup, RegistryDeviceTag) by DeviceName
+    | project DeviceName,
+              DeviceGroup = strcat(coalesce(MachineGroup, "Unassigned"),
+                                   iff(isnotempty(RegistryDeviceTag), strcat(" [", RegistryDeviceTag, "]"), ""))
+  ) on DeviceName
+| extend DeviceGroup = coalesce(DeviceGroup, "")
 | summarize LastSeen = max(TimeGenerated), Hits = count()
-    by Severity, RiskScore, Phase, Signal, ThreatName, Action, DeviceName, Account, Detail, IOCs,
+    by Severity, RiskScore, Phase, Signal, ThreatName, Action, DeviceName, DeviceGroup, Account, Detail, IOCs,
        InitiatingProcess, InitiatingProcessCmd, ChildProcess, SHA256,
        TimeBin = bin(TimeGenerated, 1m)
-| project TimeGenerated = LastSeen, Severity, RiskScore, Phase, Hits, Signal, DeviceName, Account,
+| project TimeGenerated = LastSeen, Severity, RiskScore, Phase, Hits, Signal, DeviceName, DeviceGroup, Account,
           Detail, IOCs, InitiatingProcess, InitiatingProcessCmd, ChildProcess, SHA256, ThreatName, Action
 | sort by RiskScore desc, TimeGenerated desc
 ```

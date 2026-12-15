@@ -12,7 +12,7 @@ The queries behind the **Email Investigation** dashboard, with the workbook para
 ## 📊 Email Summary
 
 <details>
-<summary>📜 Show KQL (50 lines)</summary>
+<summary>📜 Show KQL (56 lines)</summary>
 
 ```kql
 let LookbackWindow = 7d;   // lookback, change as needed
@@ -33,6 +33,11 @@ let C = toscalar(UrlClickEvents
     | where NetworkMessageId in (Ids)
     | summarize Clicks = count(), Reached = countif(ActionType == "ClickAllowed" or IsClickedThrough == true)
     | project pack_all());
+let Qr = toscalar(EmailUrlInfo
+    | where TimeGenerated > ago(LookbackWindow)
+    | where NetworkMessageId in (Ids)
+    | where UrlLocation =~ "QRCode"
+    | summarize dcount(NetworkMessageId));
 let Removed = EmailPostDeliveryEvents
     | where TimeGenerated between (ago(LookbackWindow) .. now())
     | where NetworkMessageId in (Ids)
@@ -62,7 +67,8 @@ Msgs
     bag_pack("Metric", "🧹 Removed After Delivery", "Value", Removed),
     bag_pack("Metric", "⚠️ Threats Still in Inbox", "Value", ThreatInInbox),
     bag_pack("Metric", "🖱️ Clicks", "Value", Clicks),
-    bag_pack("Metric", "🔓 Clicks That Reached the URL", "Value", Reached))
+    bag_pack("Metric", "🔓 Clicks That Reached the URL", "Value", Reached),
+    bag_pack("Metric", "🔳 Messages with QR Code Links", "Value", coalesce(tolong(Qr), 0)))
 | mv-expand Rows
 | project Metric = tostring(Rows.Metric), Value = tolong(Rows.Value)
 ```
@@ -211,7 +217,7 @@ Msgs
 ## 🔗 URLs
 
 <details>
-<summary>📜 Show KQL (30 lines)</summary>
+<summary>📜 Show KQL (33 lines)</summary>
 
 ```kql
 let LookbackWindow = 7d;   // lookback, change as needed
@@ -242,8 +248,11 @@ EmailUrlInfo
 | lookup kind=leftouter Clicks on Url
 | extend Clicks = coalesce(Clicks, 0), Reached = coalesce(Reached, 0), BlockedClicks = coalesce(BlockedClicks, 0)
 | extend Status = case(Reached > 0, "🔴 Reached", BlockedClicks > 0, "🟠 Click Blocked", Clicks > 0, "🟡 Clicked", "⚪ Not Clicked")
-| sort by Reached desc, Clicks desc, Messages desc
-| project Status, UrlDomain, Url, FoundIn, Messages, Clicks, Reached, BlockedClicks, Clickers
+// QR code links are scanned on a phone, outside Safe Links and the corporate device, so clicks can't be seen
+| extend IsQr = set_has_element(FoundIn, "QRCode")
+| extend Source = iff(IsQr, "🔳 QR code (phone scan, clicks not visible)", strcat_array(FoundIn, ", "))
+| sort by Reached desc, IsQr desc, Clicks desc, Messages desc
+| project Status, Source, UrlDomain, Url, Messages, Clicks, Reached, BlockedClicks, Clickers
 ```
 
 </details>

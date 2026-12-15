@@ -12,7 +12,7 @@ The queries behind the **User Investigation** dashboard, with the workbook param
 ## 🧭 User Investigation Timeline
 
 <details>
-<summary>📜 Show KQL (315 lines)</summary>
+<summary>📜 Show KQL (341 lines)</summary>
 
 ```kql
 let LookbackWindow = 7d;   // lookback, change as needed
@@ -152,6 +152,15 @@ union isfuzzy=true
     | project TimeGenerated, Signal = "💻 New OS / Browser", RiskScore = toint(4),
         Account = UserPrincipalName, IPAddress, Location = Loc, DeviceName = Dev, App = AppDisplayName,
         Detail = strcat("New client: ", OSBrowser), UserAgent, EventCount = tolong(1)),
+// ---------- 📟 Device Code Sign-in ----------
+// Device code phishing: the victim types an attacker's code at microsoft.com/devicelogin
+(Sign
+    | where AuthenticationProtocol =~ "deviceCode" or tostring(column_ifexists("OriginalTransferMethod", "")) has "deviceCode"
+    | project TimeGenerated, Signal = "📟 Device Code Sign-in", RiskScore = toint(iff(ResultType == "0", 8, 5)),
+        Account = UserPrincipalName, IPAddress, Location = Loc, DeviceName = Dev, App = AppDisplayName,
+        Detail = strcat("Device code flow | App: ", AppDisplayName, " | Resource: ", ResourceDisplayName,
+                        " | Result: ", iff(ResultType == "0", "Success", ResultDescription)),
+        UserAgent, EventCount = tolong(1)),
 // ---------- 🕰️ Legacy Auth ----------
 (Sign
     | where ClientAppUsed in (LegacyClients)
@@ -170,10 +179,27 @@ union isfuzzy=true
 (Audit
     | where OperationName has_any ("security info", "authentication method", "StrongAuthentication")
         or (OperationName == "Update user" and tostring(TargetResources) has "StrongAuthentication")
+    | where not(ResultReason has "temporary access pass" or tostring(TargetResources) has "TemporaryAccessPass")
     | project TimeGenerated, Signal = "📱 MFA / Auth Method Change",
         RiskScore = toint(iff(OperationName has_any ("deleted", "delete", "removed"), 8, 7)),
         Account = coalesce(Target, Actor), IPAddress = ActorIP, Location = "", DeviceName = "", App = LoggedByService,
         Detail = strcat(OperationName, " | By: ", Actor, " | Result: ", Result), UserAgent = "", EventCount = tolong(1)),
+// ---------- 🎫 Temporary Access Pass Issued ----------
+// A help desk or admin issuing a TAP is the classic social-engineering path to a new MFA method
+(Audit
+    | where ResultReason has "temporary access pass" or tostring(TargetResources) has "TemporaryAccessPass"
+    | project TimeGenerated, Signal = "🎫 Temporary Access Pass Issued",
+        RiskScore = toint(iff(isnotempty(Target) and Actor != Target, 8, 6)),
+        Account = coalesce(Target, Actor), IPAddress = ActorIP, Location = "", DeviceName = "", App = LoggedByService,
+        Detail = strcat(OperationName, " | By: ", Actor, " | ", ResultReason, " | Result: ", Result), UserAgent = "", EventCount = tolong(1)),
+// ---------- 🎫 Temporary Access Pass Sign-in ----------
+(Sign
+    | where tostring(AuthenticationDetails) has "Temporary Access Pass"
+    | project TimeGenerated, Signal = "🎫 Temporary Access Pass Sign-in", RiskScore = toint(iff(ResultType == "0", 7, 4)),
+        Account = UserPrincipalName, IPAddress, Location = Loc, DeviceName = Dev, App = AppDisplayName,
+        Detail = strcat("Signed in with a Temporary Access Pass | Client: ", OSBrowser,
+                        " | Result: ", iff(ResultType == "0", "Success", ResultDescription)),
+        UserAgent, EventCount = tolong(1)),
 // ---------- 🔐 Password Reset / Change ----------
 (Audit
     | where OperationName has "password" and OperationName !has "security info"
@@ -322,7 +348,7 @@ union isfuzzy=true
     Signal has "MFA Fatigue"
         or (Signal has "Brute Force" and RiskScore < 9)
         or (Signal has "Phishing Click" and RiskScore < 9), "1️⃣ Pre-Compromise",
-    Signal matches regex "Phishing Click|Brute Force|Risky Sign-in|Identity Protection|Impossible Travel|New Country|New OS|Legacy Auth|Malicious IP|Token Replay", "2️⃣ Initial Access",
+    Signal matches regex "Phishing Click|Brute Force|Risky Sign-in|Identity Protection|Impossible Travel|New Country|New OS|Legacy Auth|Malicious IP|Token Replay|Device Code|Temporary Access Pass", "2️⃣ Initial Access",
     "3️⃣ Post-Compromise")
 | extend IPs  = extract_all(@"(\b\d+\.\d+\.\d+\.\d+\b)", strcat(IPAddress, " ", Detail)),
          Doms = extract_all(@"@([A-Za-z0-9.-]+\.[A-Za-z]+)", Detail)
