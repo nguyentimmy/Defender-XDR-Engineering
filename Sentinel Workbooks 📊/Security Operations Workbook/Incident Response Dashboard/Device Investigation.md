@@ -24,7 +24,7 @@ Use it when a device surfaces in an alert, appears on the endpoint dashboard, be
 
 ## ⚖️ Risk Score
 
-Every event gets a `RiskScore` (0–10) and a Severity label: 🔴 Critical / 🟠 High / 🟡 Medium / ⚪ Low. The score is based on how dangerous the technique is, with a boost for high-confidence recon and hard signals. Results sort worst-first, so the top of the table is always what needs attention first. Duplicate events from the same process are collapsed into a single row with a **Hits** count.
+Every event gets a `RiskScore` (0–10) and a Severity label: 🔴 Critical / 🟠 High / 🟡 Medium / ⚪ Low. The score is based on how dangerous the technique is, with a boost for high-confidence recon and hard signals. Results sort worst-first, so the top of the table is always what needs attention first. Duplicate events from the same process are collapsed into a single row with a **Hits** count. A **DeviceGroup** column shows the Defender device group and registry tag (for example `Consulting [Dept-Consulting]`), so a hit on a pentest or admin box reads differently from the same hit on a standard laptop.
 
 ---
 
@@ -35,7 +35,7 @@ Every row also gets a **Phase**, so the same view works before, during and after
 | Phase | Covers |
 | --- | --- |
 | 1️⃣ Pre-Compromise | Targeting and attempts: risky files delivered, admin ports reached from the internet, brute force, threats Defender blocked or removed |
-| 2️⃣ Initial Access | First foothold: Office or script spawns, download and execute, malicious PowerShell, LOLBin execution, logons after failures, external remote logons |
+| 2️⃣ Initial Access | First foothold: Office or script spawns, ClickFix pastes, download and execute, malicious PowerShell, LOLBin execution, logons after failures, external remote logons |
 | 3️⃣ Post-Compromise | Persistence, credential access, evasion, discovery, lateral movement, C2, exfil and impact |
 | 🚨 Alert | Defender XDR alerts on the device |
 
@@ -48,7 +48,7 @@ Filter on **Phase** to answer "was it only targeted?" (Pre-Compromise rows only)
 | Category | Signals |
 | --- | --- |
 | **Targeting & Attempts** | Risky files delivered from the internet or Outlook (executables, scripts, LNK, ISO, macro documents), admin and database ports reached from the internet, brute force, threats Defender blocked |
-| **Initial Access** | Office apps and script hosts (Word, Excel, Outlook, wscript, mshta) spawning shells or LOLBins |
+| **Initial Access** | Office apps and script hosts (Word, Excel, Outlook, wscript, mshta) spawning shells or LOLBins; **ClickFix** fake-CAPTCHA commands pasted into the Run dialog (RunMRU) or launched from Explorer |
 | **Execution** | Malicious PowerShell (download, encoded, hidden), LOLBin proxy execution (certutil, bitsadmin, mshta, regsvr32, rundll32, msiexec), Linux download-and-execute and run-from-/tmp |
 | **Persistence** | Run keys, Winlogon, scheduled tasks, services, WMI subscriptions, Startup folder drops; Linux cron, systemd, authorized_keys, shell profiles, PAM |
 | **Privilege Escalation** | Token manipulation; Linux setuid/setcap, container escapes, GTFOBins shells, public exploits |
@@ -73,7 +73,7 @@ Filter on **Phase** to answer "was it only targeted?" (Pre-Compromise rows only)
 ⏱️ **Time range:** TimeRange parameter.
 
 <details>
-<summary>📜 Show KQL (1515 lines)</summary>
+<summary>📜 Show KQL (1570 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -1434,6 +1434,47 @@ union isfuzzy=true
               Detail = strcat("Driver: ", substring(FolderPath, 0, 200))
 ),
 // ============================================================
+// INITIAL ACCESS -- ClickFix / fake CAPTCHA: command pasted into the Run dialog (RunMRU)
+// ============================================================
+(
+    DeviceRegistryEvents
+    | where TimeGenerated {TimeRange}
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | where ActionType == "RegistryValueSet"
+    | where RegistryKey endswith @"\Explorer\RunMRU"
+    | where RegistryValueName != "MRUList"
+    | where RegistryValueData has_any (
+        "powershell", "pwsh", "mshta", "curl", "wget", "bitsadmin", "certutil",
+        "rundll32", "regsvr32", "msiexec", "wscript", "cscript", "conhost",
+        "iex", "-enc", "FromBase64")
+    | project TimeGenerated, Signal = "🖱️ Initial Access: ClickFix Paste", DeviceName,
+              Account = InitiatingProcessAccountName,
+              InitiatingProcess = InitiatingProcessFileName,
+              InitiatingProcessCmd = InitiatingProcessCommandLine,
+              ChildProcess = "",
+              SHA256 = "",
+              Detail = strcat("Run dialog: ", substring(RegistryValueData, 0, 250))
+),
+// ============================================================
+// INITIAL ACCESS -- ClickFix / fake CAPTCHA: shell launched from Explorer with a lure comment
+// ============================================================
+(
+    DeviceProcessEvents
+    | where TimeGenerated {TimeRange}
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | where InitiatingProcessFileName =~ "explorer.exe"
+    | where FileName in~ ("powershell.exe", "pwsh.exe", "mshta.exe", "cmd.exe", "conhost.exe", "curl.exe")
+    | where ProcessCommandLine has_any ("captcha", "verification", "verify you", "not a robot", "Ray ID", "Cloudflare")
+        or (ProcessCommandLine contains "#" and ProcessCommandLine has_any ("http", "iex", "-enc", "mshta"))
+    | project TimeGenerated, Signal = "🖱️ Initial Access: ClickFix Paste", DeviceName,
+              Account = AccountName,
+              InitiatingProcess = InitiatingProcessFileName,
+              InitiatingProcessCmd = InitiatingProcessCommandLine,
+              ChildProcess = FileName,
+              SHA256,
+              Detail = strcat("Explorer launch: ", substring(ProcessCommandLine, 0, 250))
+),
+// ============================================================
 // PRE-COMPROMISE -- risky files delivered from the internet or email (T1566, T1189)
 // ============================================================
 (
@@ -1584,11 +1625,25 @@ union isfuzzy=true
 | extend ThreatName = coalesce(ThreatName, ""), Action = coalesce(Action, "")
 | extend InitiatingProcessCmd = substring(InitiatingProcessCmd, 0, 120)
 | extend Detail = substring(Detail, 0, 150)
+// ============================================================
+// DEVICE GROUP - Defender device group and registry tag, so a hit on a
+// pentest or admin box reads differently from one on a standard laptop
+// ============================================================
+| lookup kind=leftouter (
+    DeviceInfo
+    | where TimeGenerated > ago(14d)
+    | where isempty(TargetDevice) or DeviceName has TargetDevice
+    | summarize arg_max(TimeGenerated, MachineGroup, RegistryDeviceTag) by DeviceName
+    | project DeviceName,
+              DeviceGroup = strcat(coalesce(MachineGroup, "Unassigned"),
+                                   iff(isnotempty(RegistryDeviceTag), strcat(" [", RegistryDeviceTag, "]"), ""))
+  ) on DeviceName
+| extend DeviceGroup = coalesce(DeviceGroup, "")
 | summarize LastSeen = max(TimeGenerated), Hits = count()
-    by Severity, RiskScore, Phase, Signal, ThreatName, Action, DeviceName, Account, Detail, IOCs,
+    by Severity, RiskScore, Phase, Signal, ThreatName, Action, DeviceName, DeviceGroup, Account, Detail, IOCs,
        InitiatingProcess, InitiatingProcessCmd, ChildProcess, SHA256,
        TimeBin = bin(TimeGenerated, 1m)
-| project TimeGenerated = LastSeen, Severity, RiskScore, Phase, Hits, Signal, DeviceName, Account,
+| project TimeGenerated = LastSeen, Severity, RiskScore, Phase, Hits, Signal, DeviceName, DeviceGroup, Account,
           Detail, IOCs, InitiatingProcess, InitiatingProcessCmd, ChildProcess, SHA256, ThreatName, Action
 | sort by RiskScore desc, TimeGenerated desc
 ```

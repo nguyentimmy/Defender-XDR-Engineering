@@ -40,7 +40,7 @@ Headline counts for the matching messages. **⚠️ Threats Still in Inbox** is 
 ⏱️ **Time range:** TimeRange parameter.
 
 <details>
-<summary>📜 Show KQL (50 lines)</summary>
+<summary>📜 Show KQL (56 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -61,6 +61,11 @@ let C = toscalar(UrlClickEvents
     | where NetworkMessageId in (Ids)
     | summarize Clicks = count(), Reached = countif(ActionType == "ClickAllowed" or IsClickedThrough == true)
     | project pack_all());
+let Qr = toscalar(EmailUrlInfo
+    | where TimeGenerated {TimeRange}
+    | where NetworkMessageId in (Ids)
+    | where UrlLocation =~ "QRCode"
+    | summarize dcount(NetworkMessageId));
 let Removed = EmailPostDeliveryEvents
     | where TimeGenerated between ({TimeRange:start} .. now())
     | where NetworkMessageId in (Ids)
@@ -90,7 +95,8 @@ Msgs
     bag_pack("Metric", "🧹 Removed After Delivery", "Value", Removed),
     bag_pack("Metric", "⚠️ Threats Still in Inbox", "Value", ThreatInInbox),
     bag_pack("Metric", "🖱️ Clicks", "Value", Clicks),
-    bag_pack("Metric", "🔓 Clicks That Reached the URL", "Value", Reached))
+    bag_pack("Metric", "🔓 Clicks That Reached the URL", "Value", Reached),
+    bag_pack("Metric", "🔳 Messages with QR Code Links", "Value", coalesce(tolong(Qr), 0)))
 | mv-expand Rows
 | project Metric = tostring(Rows.Metric), Value = tolong(Rows.Value)
 ```
@@ -266,14 +272,14 @@ Msgs
 
 ## 🔗 URLs
 
-Every link in the matching messages, with how many messages carried it and how often it was clicked. A URL that reached the user is the one to block and to hunt for in proxy or firewall logs.
+Every link in the matching messages, with how many messages carried it and how often it was clicked. A URL that reached the user is the one to block and to hunt for in proxy or firewall logs. Links found in a **QR code** are flagged 🔳: they're usually scanned on a personal phone, outside Safe Links and the corporate device, so no click shows up even when the user opened it.
 
 **Visualization:** Grid
 
 ⏱️ **Time range:** TimeRange parameter.
 
 <details>
-<summary>📜 Show KQL (30 lines)</summary>
+<summary>📜 Show KQL (33 lines)</summary>
 
 ```kql
 // Time range: TimeRange parameter
@@ -304,8 +310,11 @@ EmailUrlInfo
 | lookup kind=leftouter Clicks on Url
 | extend Clicks = coalesce(Clicks, 0), Reached = coalesce(Reached, 0), BlockedClicks = coalesce(BlockedClicks, 0)
 | extend Status = case(Reached > 0, "🔴 Reached", BlockedClicks > 0, "🟠 Click Blocked", Clicks > 0, "🟡 Clicked", "⚪ Not Clicked")
-| sort by Reached desc, Clicks desc, Messages desc
-| project Status, UrlDomain, Url, FoundIn, Messages, Clicks, Reached, BlockedClicks, Clickers
+// QR code links are scanned on a phone, outside Safe Links and the corporate device, so clicks can't be seen
+| extend IsQr = set_has_element(FoundIn, "QRCode")
+| extend Source = iff(IsQr, "🔳 QR code (phone scan, clicks not visible)", strcat_array(FoundIn, ", "))
+| sort by Reached desc, IsQr desc, Clicks desc, Messages desc
+| project Status, Source, UrlDomain, Url, Messages, Clicks, Reached, BlockedClicks, Clickers
 ```
 
 </details>
