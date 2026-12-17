@@ -29,6 +29,7 @@ TABS = [
     ("edr", "🛡️ EDR Dashboard", [
         ("av", "🦠 AV Dashboard", "EDR Dashboard/AV Dashboard.md"),
         ("asr", "🧱 ASR Dashboard", "EDR Dashboard/ASR Dashboard.md"),
+        ("eg", "🛡️ Exploit Guard Dashboard", "EDR Dashboard/Exploit Guard Dashboard.md"),
     ]),
     ("ir", "🔍 Incident Response Dashboard", [
         ("device", "🖥️ Device Investigation", "Incident Response Dashboard/Device Investigation.md"),

@@ -651,6 +651,14 @@
                   "linkLabel": "🧱 ASR Dashboard",
                   "subTarget": "asr",
                   "style": "link"
+                },
+                {
+                  "id": "2de95d24-70a3-575d-9bb9-4519bfe4ca81",
+                  "cellValue": "edrView",
+                  "linkTarget": "parameter",
+                  "linkLabel": "🛡️ Exploit Guard Dashboard",
+                  "subTarget": "eg",
+                  "style": "link"
                 }
               ]
             },
@@ -1191,6 +1199,185 @@
               "value": "asr"
             },
             "name": "edr-asr-group"
+          },
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "## 🎯 Why this exists\n\nASR is one part of Microsoft Defender Exploit Guard. This tab covers the rest: Network Protection, Controlled Folder Access, Exploit Protection and SmartScreen.\n\n- **Catch what AV didn't.** A Network Protection block often means a C2 callback or phishing click that never dropped malware.\n- **Spot early ransomware.** Controlled Folder Access blocks from an unknown process are worth investigating right away.\n- **Tune before enforcing.** Audit events show what *would* be blocked, so legitimate apps can be allowed first.\n- **Watch user overrides.** A SmartScreen override means someone clicked past a warning.\n\n## 🔗 Quick links (Microsoft Defender)\n\n- 📄 [Endpoint security policies](https://security.microsoft.com/policy-inventory) - Network Protection, Controlled Folder Access and Exploit Protection settings\n- 💻 [Devices](https://security.microsoft.com/machines) - device timeline and response actions\n- 🔎 [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting) - pivot on a device, process or destination\n\n> ⚠️ **Disclaimer:** Make changes in policy, not per device. Test in audit before switching to block."
+                  },
+                  "name": "edr-eg-about"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet EG = DeviceEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType startswith \"ExploitGuard\" or ActionType startswith \"ControlledFolderAccess\" or ActionType startswith \"SmartScreen\"\n    | extend Feature = case(\n        ActionType startswith \"ExploitGuardNetworkProtection\", \"🌐 Network Protection\",\n        ActionType startswith \"ControlledFolderAccess\", \"📁 Controlled Folder Access\",\n        ActionType startswith \"SmartScreen\", \"🟦 SmartScreen\",\n        \"🧬 Exploit Protection\")\n    | extend Mode = case(\n        ActionType endswith \"Audited\", \"👁️ Audit\",\n        ActionType == \"SmartScreenUserOverride\", \"⚠️ User Override\",\n        ActionType startswith \"SmartScreen\", \"🟡 Warn\",\n        \"🛑 Block\")\n    | extend Rule = replace_regex(ActionType, @\"^(ExploitGuard|ControlledFolderAccess|SmartScreen)|(Blocked|Audited|Enforced)$\", \"\")\n    | extend Target = case(\n        Feature has \"Network\" or Feature has \"SmartScreen\", coalesce(RemoteUrl, RemoteIP, FileName),\n        Feature has \"Folder\", strcat(FolderPath, iff(FolderPath endswith FileName, \"\", strcat(\"\\\\\", FileName))),\n        coalesce(FileName, InitiatingProcessFileName));\nEG\n| summarize FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated), Hits = count()\n    by Feature, Mode, Rule, DeviceName, Account = InitiatingProcessAccountName,\n       Process = InitiatingProcessFileName, Target,\n       ProcessCmd = substring(InitiatingProcessCommandLine, 0, 250)\n| extend SevOrder = case(Mode == \"⚠️ User Override\", 1, Mode == \"🛑 Block\", 2, Mode == \"🟡 Warn\", 3, 4)\n| sort by SevOrder asc, Hits desc\n| project FirstSeen, Feature, Mode, Rule, Hits, DeviceName, Account, Process, Target, ProcessCmd, LastSeen",
+                    "size": 0,
+                    "title": "🛡️ Exploit Guard Events",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "table",
+                    "timeContextFromParameter": "TimeRange",
+                    "gridSettings": {
+                      "filter": true,
+                      "rowLimit": 1000
+                    }
+                  },
+                  "name": "edr-eg-01"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet EG = DeviceEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType startswith \"ExploitGuard\" or ActionType startswith \"ControlledFolderAccess\" or ActionType startswith \"SmartScreen\"\n    | extend Feature = case(\n        ActionType startswith \"ExploitGuardNetworkProtection\", \"🌐 Network Protection\",\n        ActionType startswith \"ControlledFolderAccess\", \"📁 Controlled Folder Access\",\n        ActionType startswith \"SmartScreen\", \"🟦 SmartScreen\",\n        \"🧬 Exploit Protection\")\n    | extend Mode = case(\n        ActionType endswith \"Audited\", \"👁️ Audit\",\n        ActionType == \"SmartScreenUserOverride\", \"⚠️ User Override\",\n        ActionType startswith \"SmartScreen\", \"🟡 Warn\",\n        \"🛑 Block\")\n    | extend Rule = replace_regex(ActionType, @\"^(ExploitGuard|ControlledFolderAccess|SmartScreen)|(Blocked|Audited|Enforced)$\", \"\")\n    | extend Target = case(\n        Feature has \"Network\" or Feature has \"SmartScreen\", coalesce(RemoteUrl, RemoteIP, FileName),\n        Feature has \"Folder\", strcat(FolderPath, iff(FolderPath endswith FileName, \"\", strcat(\"\\\\\", FileName))),\n        coalesce(FileName, InitiatingProcessFileName));\nprint Pairs = pack_array(\n    bag_pack(\"Order\", 1, \"Metric\", \"🛡️ Events\", \"Value\", toscalar(EG | count)),\n    bag_pack(\"Order\", 2, \"Metric\", \"🛑 Blocks\", \"Value\", toscalar(EG | where Mode == \"🛑 Block\" | count)),\n    bag_pack(\"Order\", 3, \"Metric\", \"👁️ Audits\", \"Value\", toscalar(EG | where Mode == \"👁️ Audit\" | count)),\n    bag_pack(\"Order\", 4, \"Metric\", \"🌐 Network Blocks\", \"Value\", toscalar(EG | where Feature has \"Network\" and Mode == \"🛑 Block\" | count)),\n    bag_pack(\"Order\", 5, \"Metric\", \"📁 Folder Blocks\", \"Value\", toscalar(EG | where Feature has \"Folder\" and Mode == \"🛑 Block\" | count)),\n    bag_pack(\"Order\", 6, \"Metric\", \"🧬 Exploit Blocks\", \"Value\", toscalar(EG | where Feature has \"Exploit\" and Mode == \"🛑 Block\" | count)),\n    bag_pack(\"Order\", 7, \"Metric\", \"⚠️ SmartScreen Overrides\", \"Value\", toscalar(EG | where Mode == \"⚠️ User Override\" | count)),\n    bag_pack(\"Order\", 8, \"Metric\", \"💻 Devices\", \"Value\", toscalar(EG | summarize dcount(DeviceName))))\n| mv-expand Pairs\n| project Order = toint(Pairs.Order), Metric = tostring(Pairs.Metric), Value = tolong(Pairs.Value)\n| sort by Order asc",
+                    "size": 1,
+                    "title": "📊 Exploit Guard Overview Tiles",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "tiles",
+                    "timeContextFromParameter": "TimeRange",
+                    "tileSettings": {
+                      "titleContent": {
+                        "columnMatch": "Metric",
+                        "formatter": 1
+                      },
+                      "leftContent": {
+                        "columnMatch": "Value",
+                        "formatter": 1
+                      },
+                      "showBorder": true
+                    }
+                  },
+                  "name": "edr-eg-02"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet EG = DeviceEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType startswith \"ExploitGuard\" or ActionType startswith \"ControlledFolderAccess\" or ActionType startswith \"SmartScreen\"\n    | extend Feature = case(\n        ActionType startswith \"ExploitGuardNetworkProtection\", \"🌐 Network Protection\",\n        ActionType startswith \"ControlledFolderAccess\", \"📁 Controlled Folder Access\",\n        ActionType startswith \"SmartScreen\", \"🟦 SmartScreen\",\n        \"🧬 Exploit Protection\")\n    | extend Mode = case(\n        ActionType endswith \"Audited\", \"👁️ Audit\",\n        ActionType == \"SmartScreenUserOverride\", \"⚠️ User Override\",\n        ActionType startswith \"SmartScreen\", \"🟡 Warn\",\n        \"🛑 Block\")\n    | extend Rule = replace_regex(ActionType, @\"^(ExploitGuard|ControlledFolderAccess|SmartScreen)|(Blocked|Audited|Enforced)$\", \"\")\n    | extend Target = case(\n        Feature has \"Network\" or Feature has \"SmartScreen\", coalesce(RemoteUrl, RemoteIP, FileName),\n        Feature has \"Folder\", strcat(FolderPath, iff(FolderPath endswith FileName, \"\", strcat(\"\\\\\", FileName))),\n        coalesce(FileName, InitiatingProcessFileName));\nEG\n| summarize Events = count() by Feature",
+                    "size": 1,
+                    "title": "🥧 Events by Feature",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "piechart",
+                    "timeContextFromParameter": "TimeRange"
+                  },
+                  "name": "edr-eg-03",
+                  "customWidth": "50"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet EG = DeviceEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType startswith \"ExploitGuard\" or ActionType startswith \"ControlledFolderAccess\" or ActionType startswith \"SmartScreen\"\n    | extend Feature = case(\n        ActionType startswith \"ExploitGuardNetworkProtection\", \"🌐 Network Protection\",\n        ActionType startswith \"ControlledFolderAccess\", \"📁 Controlled Folder Access\",\n        ActionType startswith \"SmartScreen\", \"🟦 SmartScreen\",\n        \"🧬 Exploit Protection\")\n    | extend Mode = case(\n        ActionType endswith \"Audited\", \"👁️ Audit\",\n        ActionType == \"SmartScreenUserOverride\", \"⚠️ User Override\",\n        ActionType startswith \"SmartScreen\", \"🟡 Warn\",\n        \"🛑 Block\")\n    | extend Rule = replace_regex(ActionType, @\"^(ExploitGuard|ControlledFolderAccess|SmartScreen)|(Blocked|Audited|Enforced)$\", \"\")\n    | extend Target = case(\n        Feature has \"Network\" or Feature has \"SmartScreen\", coalesce(RemoteUrl, RemoteIP, FileName),\n        Feature has \"Folder\", strcat(FolderPath, iff(FolderPath endswith FileName, \"\", strcat(\"\\\\\", FileName))),\n        coalesce(FileName, InitiatingProcessFileName));\nEG\n| summarize Events = count() by bin(TimeGenerated, 1h), Feature",
+                    "size": 1,
+                    "title": "📈 Events Over Time by Feature",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "timechart",
+                    "timeContextFromParameter": "TimeRange"
+                  },
+                  "name": "edr-eg-04",
+                  "customWidth": "50"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet EG = DeviceEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType startswith \"ExploitGuard\" or ActionType startswith \"ControlledFolderAccess\" or ActionType startswith \"SmartScreen\"\n    | extend Feature = case(\n        ActionType startswith \"ExploitGuardNetworkProtection\", \"🌐 Network Protection\",\n        ActionType startswith \"ControlledFolderAccess\", \"📁 Controlled Folder Access\",\n        ActionType startswith \"SmartScreen\", \"🟦 SmartScreen\",\n        \"🧬 Exploit Protection\")\n    | extend Mode = case(\n        ActionType endswith \"Audited\", \"👁️ Audit\",\n        ActionType == \"SmartScreenUserOverride\", \"⚠️ User Override\",\n        ActionType startswith \"SmartScreen\", \"🟡 Warn\",\n        \"🛑 Block\")\n    | extend Rule = replace_regex(ActionType, @\"^(ExploitGuard|ControlledFolderAccess|SmartScreen)|(Blocked|Audited|Enforced)$\", \"\")\n    | extend Target = case(\n        Feature has \"Network\" or Feature has \"SmartScreen\", coalesce(RemoteUrl, RemoteIP, FileName),\n        Feature has \"Folder\", strcat(FolderPath, iff(FolderPath endswith FileName, \"\", strcat(\"\\\\\", FileName))),\n        coalesce(FileName, InitiatingProcessFileName));\nEG\n| summarize Events = count() by Mode",
+                    "size": 1,
+                    "title": "🛑 Block vs Audit vs Warn",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "piechart",
+                    "timeContextFromParameter": "TimeRange"
+                  },
+                  "name": "edr-eg-05",
+                  "customWidth": "50"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet EG = DeviceEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType startswith \"ExploitGuard\" or ActionType startswith \"ControlledFolderAccess\" or ActionType startswith \"SmartScreen\"\n    | extend Feature = case(\n        ActionType startswith \"ExploitGuardNetworkProtection\", \"🌐 Network Protection\",\n        ActionType startswith \"ControlledFolderAccess\", \"📁 Controlled Folder Access\",\n        ActionType startswith \"SmartScreen\", \"🟦 SmartScreen\",\n        \"🧬 Exploit Protection\")\n    | extend Mode = case(\n        ActionType endswith \"Audited\", \"👁️ Audit\",\n        ActionType == \"SmartScreenUserOverride\", \"⚠️ User Override\",\n        ActionType startswith \"SmartScreen\", \"🟡 Warn\",\n        \"🛑 Block\")\n    | extend Rule = replace_regex(ActionType, @\"^(ExploitGuard|ControlledFolderAccess|SmartScreen)|(Blocked|Audited|Enforced)$\", \"\")\n    | extend Target = case(\n        Feature has \"Network\" or Feature has \"SmartScreen\", coalesce(RemoteUrl, RemoteIP, FileName),\n        Feature has \"Folder\", strcat(FolderPath, iff(FolderPath endswith FileName, \"\", strcat(\"\\\\\", FileName))),\n        coalesce(FileName, InitiatingProcessFileName));\nEG\n| summarize Events = count(), Blocks = countif(Mode == \"🛑 Block\"), Audits = countif(Mode == \"👁️ Audit\"),\n            Overrides = countif(Mode == \"⚠️ User Override\"),\n            Features = strcat_array(make_set(Feature, 4), \", \"), LastSeen = max(TimeGenerated)\n    by DeviceName\n| sort by Blocks desc, Events desc\n| take 15",
+                    "size": 0,
+                    "title": "💻 Top Devices",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "table",
+                    "timeContextFromParameter": "TimeRange",
+                    "gridSettings": {
+                      "filter": true,
+                      "rowLimit": 1000
+                    }
+                  },
+                  "name": "edr-eg-06"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet EG = DeviceEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType startswith \"ExploitGuard\" or ActionType startswith \"ControlledFolderAccess\" or ActionType startswith \"SmartScreen\"\n    | extend Feature = case(\n        ActionType startswith \"ExploitGuardNetworkProtection\", \"🌐 Network Protection\",\n        ActionType startswith \"ControlledFolderAccess\", \"📁 Controlled Folder Access\",\n        ActionType startswith \"SmartScreen\", \"🟦 SmartScreen\",\n        \"🧬 Exploit Protection\")\n    | extend Mode = case(\n        ActionType endswith \"Audited\", \"👁️ Audit\",\n        ActionType == \"SmartScreenUserOverride\", \"⚠️ User Override\",\n        ActionType startswith \"SmartScreen\", \"🟡 Warn\",\n        \"🛑 Block\")\n    | extend Rule = replace_regex(ActionType, @\"^(ExploitGuard|ControlledFolderAccess|SmartScreen)|(Blocked|Audited|Enforced)$\", \"\")\n    | extend Target = case(\n        Feature has \"Network\" or Feature has \"SmartScreen\", coalesce(RemoteUrl, RemoteIP, FileName),\n        Feature has \"Folder\", strcat(FolderPath, iff(FolderPath endswith FileName, \"\", strcat(\"\\\\\", FileName))),\n        coalesce(FileName, InitiatingProcessFileName));\nEG\n| where Feature has \"Network\" or Feature has \"SmartScreen\"\n| where isnotempty(Target)\n| summarize Hits = count(), Devices = dcount(DeviceName),\n            Blocks = countif(Mode == \"🛑 Block\"), Overrides = countif(Mode == \"⚠️ User Override\"),\n            Processes = strcat_array(make_set(InitiatingProcessFileName, 5), \", \"),\n            LastSeen = max(TimeGenerated)\n    by Destination = Target, Feature\n| sort by Overrides desc, Hits desc\n| take 25",
+                    "size": 0,
+                    "title": "🌐 Top Blocked and Warned Destinations",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "table",
+                    "timeContextFromParameter": "TimeRange",
+                    "gridSettings": {
+                      "filter": true,
+                      "rowLimit": 1000
+                    }
+                  },
+                  "name": "edr-eg-07"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet EG = DeviceEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType startswith \"ExploitGuard\" or ActionType startswith \"ControlledFolderAccess\" or ActionType startswith \"SmartScreen\"\n    | extend Feature = case(\n        ActionType startswith \"ExploitGuardNetworkProtection\", \"🌐 Network Protection\",\n        ActionType startswith \"ControlledFolderAccess\", \"📁 Controlled Folder Access\",\n        ActionType startswith \"SmartScreen\", \"🟦 SmartScreen\",\n        \"🧬 Exploit Protection\")\n    | extend Mode = case(\n        ActionType endswith \"Audited\", \"👁️ Audit\",\n        ActionType == \"SmartScreenUserOverride\", \"⚠️ User Override\",\n        ActionType startswith \"SmartScreen\", \"🟡 Warn\",\n        \"🛑 Block\")\n    | extend Rule = replace_regex(ActionType, @\"^(ExploitGuard|ControlledFolderAccess|SmartScreen)|(Blocked|Audited|Enforced)$\", \"\")\n    | extend Target = case(\n        Feature has \"Network\" or Feature has \"SmartScreen\", coalesce(RemoteUrl, RemoteIP, FileName),\n        Feature has \"Folder\", strcat(FolderPath, iff(FolderPath endswith FileName, \"\", strcat(\"\\\\\", FileName))),\n        coalesce(FileName, InitiatingProcessFileName));\nEG\n| where Feature has \"Folder\"\n| summarize Blocks = countif(Mode == \"🛑 Block\"), Audits = countif(Mode == \"👁️ Audit\"),\n            Devices = dcount(DeviceName),\n            Folders = strcat_array(make_set(FolderPath, 5), \", \"),\n            ProcessPath = take_any(InitiatingProcessFolderPath),\n            SHA256 = take_any(InitiatingProcessSHA256),\n            LastSeen = max(TimeGenerated)\n    by Process = InitiatingProcessFileName\n| sort by Blocks desc, Audits desc",
+                    "size": 0,
+                    "title": "📁 Controlled Folder Access: Apps Blocked or Audited",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "table",
+                    "timeContextFromParameter": "TimeRange",
+                    "gridSettings": {
+                      "filter": true,
+                      "rowLimit": 1000
+                    }
+                  },
+                  "name": "edr-eg-08"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet EG = DeviceEvents\n    | where TimeGenerated {TimeRange}\n    | where isempty(TargetDevice) or DeviceName has TargetDevice\n    | where ActionType startswith \"ExploitGuard\" or ActionType startswith \"ControlledFolderAccess\" or ActionType startswith \"SmartScreen\"\n    | extend Feature = case(\n        ActionType startswith \"ExploitGuardNetworkProtection\", \"🌐 Network Protection\",\n        ActionType startswith \"ControlledFolderAccess\", \"📁 Controlled Folder Access\",\n        ActionType startswith \"SmartScreen\", \"🟦 SmartScreen\",\n        \"🧬 Exploit Protection\")\n    | extend Mode = case(\n        ActionType endswith \"Audited\", \"👁️ Audit\",\n        ActionType == \"SmartScreenUserOverride\", \"⚠️ User Override\",\n        ActionType startswith \"SmartScreen\", \"🟡 Warn\",\n        \"🛑 Block\")\n    | extend Rule = replace_regex(ActionType, @\"^(ExploitGuard|ControlledFolderAccess|SmartScreen)|(Blocked|Audited|Enforced)$\", \"\")\n    | extend Target = case(\n        Feature has \"Network\" or Feature has \"SmartScreen\", coalesce(RemoteUrl, RemoteIP, FileName),\n        Feature has \"Folder\", strcat(FolderPath, iff(FolderPath endswith FileName, \"\", strcat(\"\\\\\", FileName))),\n        coalesce(FileName, InitiatingProcessFileName));\nEG\n| where Feature has \"Exploit\"\n| summarize Events = count() by Mitigation = Rule\n| sort by Events desc",
+                    "size": 1,
+                    "title": "🧬 Exploit Protection Mitigations",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "barchart",
+                    "timeContextFromParameter": "TimeRange"
+                  },
+                  "name": "edr-eg-09",
+                  "customWidth": "50"
+                }
+              ]
+            },
+            "conditionalVisibility": {
+              "parameterName": "edrView",
+              "comparison": "isEqualTo",
+              "value": "eg"
+            },
+            "name": "edr-eg-group"
           }
         ]
       },
