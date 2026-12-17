@@ -1,12 +1,12 @@
 # 🚀 Deploy the Security Operations Workbook
 
-One workbook, six tabs, built straight from the dashboard pages in this folder: every `kql` block becomes a panel.
+One polished workbook, six tabs, with every panel from the dashboard pages in this folder.
 
 | File | Use it for |
 |---|---|
 | 📦 `azuredeploy.json` | ARM template: Deploy to Azure button, `az deployment` or a pipeline |
-| 🧩 `SecurityOperationsWorkbook.json` | Gallery template to paste into the Workbooks **Advanced Editor** |
-| 🛠️ `build_workbook.py` | Rebuilds both files after you change any dashboard page |
+| 🧩 `SecurityOperationsWorkbook.json` | The workbook itself (source of truth). Paste into the Workbooks **Advanced Editor** |
+| 🛠️ `build_arm.py` | Rebuilds `azuredeploy.json` after you change the workbook JSON |
 
 > ⚠️ This workbook does not replace alert triage. Alerts and incidents should still be investigated for a deeper investigation.
 
@@ -39,31 +39,28 @@ To update an existing copy instead of creating a new one, pass the same `workboo
 
 ---
 
-## 🔄 After editing a dashboard page
+## 🔄 Making changes
 
-```bash
-python3 build_workbook.py
-```
+1. Edit the workbook in Sentinel (**Edit**, then **Advanced Editor** `</>`) and copy the JSON.
+2. Paste it over `SecurityOperationsWorkbook.json`.
+3. Run `python3 build_arm.py` to rebuild `azuredeploy.json` (it also clears any workspace resource ID).
+4. If you added or changed a query, update the matching dashboard page `.md` too, then run `python3 build_standalone_kql.py` so the docs and Standalone KQL stay in step.
 
-The script reads every dashboard page, so a changed or new `kql` block shows up as a panel on the next build. Commit the regenerated JSON files with the page change.
-
-The panel title comes from the heading above each block, and the chart type from the first line under it (`Grid`, `Tiles`, `Pie chart`, `Time chart`, `Line chart` or `Bar chart`). For tiles, add `Title: \`Col\`, Left: \`Col\`` to pick the columns (default `Metric` and `Value`).
+> 💡 Check the JSON for anything environment-specific (subscription IDs, workspace names, user names) before committing.
 
 ## 🗂️ Layout
 
-| Tab | Sub-tabs |
+| Tab | Sections |
 |---|---|
 | 🖥️ Detection Dashboard | 🚨 Alert Dashboard · 🗂️ Incident Dashboard |
-| 🛡️ EDR Dashboard | 🦠 AV Dashboard · 🧱 ASR Dashboard |
-| 🔍 Incident Response Dashboard | 🖥️ Device Investigation · 👤 User Investigation · 📤 Data Exfil |
+| 🛡️ EDR Dashboard | 🦠 AV · 🧱 ASR · 🛡️ Exploit Guard |
+| 🔍 Incident Response Dashboard | 🖥️ Device Investigation · 👤 User Investigation · 📧 Email Investigation · 📤 Data Exfil |
 | 📊 KPI Metrics Dashboard | |
 | 🎯 Threat Hunt Dashboard | 📅 Daily Hunts · 🤖 AI Autonomous Threats Hunts |
 | 📡 SIEM Dashboard | |
 
-Each tab is a set of collapsible sections, one per dashboard page. Every section has a collapsed **📝 About** at the top and its own **🔎 Search** (Time Range plus Hostname, User, User UPN or Analyst where the page uses them), so filtering one section doesn't change another. Leave the text filters empty for a fleet-wide view. Device and User Investigation stay hidden until a Hostname or UPN is entered.
+Each tab is a set of collapsible sections. Every section has a collapsed **📝 About** at the top and its own **🔎 Search**, so filtering one section doesn't change another. Leave the text filters empty for a fleet-wide view. Device and User Investigation stay hidden until a Hostname or UPN is entered. The SIEM section has a **📅 Days** filter and a **💲 $/GB** field for cost estimates.
 
 ## 📌 Notes
 
-- Charts render at half width so two sit side by side. Grids and tiles use the full width.
-- Colors, column renderers (bars, thresholds) and cell links aren't generated. Set them in the workbook editor after deploying if you want them.
 - Some panels need extra data: SIEM health panels need `SentinelHealth`, User Info needs UEBA (`IdentityInfo`), and the web panels need IIS or Application Gateway logs.

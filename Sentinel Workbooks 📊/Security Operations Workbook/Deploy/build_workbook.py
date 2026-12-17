@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """
-Builds the Security Operations Workbook from the dashboard markdown files.
+Dashboard page parser, used by build_standalone_kql.py.
+
+The deploy workbook (SecurityOperationsWorkbook.json) is maintained directly; see build_arm.py.
+Originally built the workbook from the dashboard markdown files.
 
 Every ```kql block in the dashboard pages becomes a workbook query step. The panel
 title comes from the heading above the block and the visualization from the text
@@ -432,5 +435,8 @@ def build():
 
 
 if __name__ == "__main__":
-    for rel, n in build().items():
-        print(f"{n:3d} panels  {rel}")
+    # The deploy workbook is now the hand-polished SecurityOperationsWorkbook.json (colors, widths,
+    # tiles), so this script no longer overwrites it. It's kept for build_standalone_kql.py, which
+    # reads the dashboard pages through TABS and parse_panels. Edit the workbook JSON, then run
+    # build_arm.py.
+    print("Not rebuilding: SecurityOperationsWorkbook.json is maintained directly. Run build_arm.py after editing it.")
