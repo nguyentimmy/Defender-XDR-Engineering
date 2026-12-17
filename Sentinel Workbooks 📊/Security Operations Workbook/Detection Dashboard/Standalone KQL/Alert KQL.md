@@ -243,3 +243,110 @@ A
 ```
 
 </details>
+
+---
+
+## 💻 Top Commands from Alerts
+
+<details>
+<summary>📜 Show KQL (21 lines)</summary>
+
+```kql
+let LookbackWindow = 7d;   // lookback, change as needed
+let TargetDevice = "";   // device name, or leave empty for all devices
+let UserSearch = "";   // user name or UPN, or leave empty for all users
+let UserLocal = tostring(split(UserSearch, "@")[0]);
+let A = SecurityAlert
+    | where TimeGenerated > ago(LookbackWindow)
+    | summarize arg_max(TimeGenerated, *) by SystemAlertId
+    | where isempty(TargetDevice) or CompromisedEntity has TargetDevice or Entities has TargetDevice
+    | where isempty(UserSearch)
+        or tolower(Entities) contains UserSearch
+        or tolower(Entities) contains strcat('"name":"', UserLocal, '"')
+        or tolower(CompromisedEntity) contains UserLocal;
+A
+| mv-expand E = parse_json(Entities)
+| where tolower(tostring(E.Type)) == "process" and isnotempty(tostring(E.CommandLine))
+| extend Command = substring(tostring(E.CommandLine), 0, 300)
+| summarize Alerts = dcount(SystemAlertId), Devices = dcount(CompromisedEntity),
+            AlertNames = strcat_array(make_set(AlertName, 3), ", "),
+            LastSeen = max(TimeGenerated)
+    by Command
+| top 10 by Alerts desc
+```
+
+</details>
+
+---
+
+## 📁 Top Files from Alerts
+
+<details>
+<summary>📜 Show KQL (22 lines)</summary>
+
+```kql
+let LookbackWindow = 7d;   // lookback, change as needed
+let TargetDevice = "";   // device name, or leave empty for all devices
+let UserSearch = "";   // user name or UPN, or leave empty for all users
+let UserLocal = tostring(split(UserSearch, "@")[0]);
+let A = SecurityAlert
+    | where TimeGenerated > ago(LookbackWindow)
+    | summarize arg_max(TimeGenerated, *) by SystemAlertId
+    | where isempty(TargetDevice) or CompromisedEntity has TargetDevice or Entities has TargetDevice
+    | where isempty(UserSearch)
+        or tolower(Entities) contains UserSearch
+        or tolower(Entities) contains strcat('"name":"', UserLocal, '"')
+        or tolower(CompromisedEntity) contains UserLocal;
+A
+| mv-expand E = parse_json(Entities)
+| where tolower(tostring(E.Type)) == "file"
+| extend File = replace_string(strcat(tostring(E.Directory), "/", tostring(E.Name)), "//", "/")
+| where File != "/"
+| summarize Alerts = dcount(SystemAlertId), Devices = dcount(CompromisedEntity),
+            AlertNames = strcat_array(make_set(AlertName, 3), ", "),
+            LastSeen = max(TimeGenerated)
+    by File
+| top 10 by Alerts desc
+```
+
+</details>
+
+---
+
+## 🌐 Top IOCs from Alerts
+
+<details>
+<summary>📜 Show KQL (28 lines)</summary>
+
+```kql
+let LookbackWindow = 7d;   // lookback, change as needed
+let TargetDevice = "";   // device name, or leave empty for all devices
+let UserSearch = "";   // user name or UPN, or leave empty for all users
+let UserLocal = tostring(split(UserSearch, "@")[0]);
+let A = SecurityAlert
+    | where TimeGenerated > ago(LookbackWindow)
+    | summarize arg_max(TimeGenerated, *) by SystemAlertId
+    | where isempty(TargetDevice) or CompromisedEntity has TargetDevice or Entities has TargetDevice
+    | where isempty(UserSearch)
+        or tolower(Entities) contains UserSearch
+        or tolower(Entities) contains strcat('"name":"', UserLocal, '"')
+        or tolower(CompromisedEntity) contains UserLocal;
+A
+| mv-expand E = parse_json(Entities)
+| extend T = tolower(tostring(E.Type))
+| extend IOC = case(
+    T == "ip", tostring(E.Address),
+    T == "url", tostring(E.Url),
+    T == "dns", tostring(E.DomainName),
+    T == "filehash" and tostring(E.Algorithm) =~ "SHA256", tostring(E.Value),
+    "")
+| where isnotempty(IOC)
+| extend Type = case(T == "ip", "🌐 IP", T == "url", "🔗 URL", T == "dns", "🏷️ Domain", "#️⃣ SHA256")
+| summarize Alerts = dcount(SystemAlertId), Devices = dcount(CompromisedEntity),
+            AlertNames = strcat_array(make_set(AlertName, 3), ", "),
+            LastSeen = max(TimeGenerated)
+    by Type, IOC
+| top 10 by Alerts desc
+```
+
+</details>

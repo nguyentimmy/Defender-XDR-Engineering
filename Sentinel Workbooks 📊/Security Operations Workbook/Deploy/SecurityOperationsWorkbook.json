@@ -390,6 +390,60 @@
                   },
                   "name": "detection-alerts-07",
                   "customWidth": "50"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet UserSearch = tolower(trim(\" \", \"{UserName}\"));\nlet UserLocal = tostring(split(UserSearch, \"@\")[0]);\nlet A = SecurityAlert\n    | where TimeGenerated {TimeRange}\n    | summarize arg_max(TimeGenerated, *) by SystemAlertId\n    | where isempty(TargetDevice) or CompromisedEntity has TargetDevice or Entities has TargetDevice\n    | where isempty(UserSearch)\n        or tolower(Entities) contains UserSearch\n        or tolower(Entities) contains strcat('\"name\":\"', UserLocal, '\"')\n        or tolower(CompromisedEntity) contains UserLocal;\nA\n| mv-expand E = parse_json(Entities)\n| where tolower(tostring(E.Type)) == \"process\" and isnotempty(tostring(E.CommandLine))\n| extend Command = substring(tostring(E.CommandLine), 0, 300)\n| summarize Alerts = dcount(SystemAlertId), Devices = dcount(CompromisedEntity),\n            AlertNames = strcat_array(make_set(AlertName, 3), \", \"),\n            LastSeen = max(TimeGenerated)\n    by Command\n| top 10 by Alerts desc",
+                    "size": 0,
+                    "title": "💻 Top Commands from Alerts",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "table",
+                    "timeContextFromParameter": "TimeRange",
+                    "gridSettings": {
+                      "filter": true,
+                      "rowLimit": 1000
+                    }
+                  },
+                  "name": "detection-alerts-08"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet UserSearch = tolower(trim(\" \", \"{UserName}\"));\nlet UserLocal = tostring(split(UserSearch, \"@\")[0]);\nlet A = SecurityAlert\n    | where TimeGenerated {TimeRange}\n    | summarize arg_max(TimeGenerated, *) by SystemAlertId\n    | where isempty(TargetDevice) or CompromisedEntity has TargetDevice or Entities has TargetDevice\n    | where isempty(UserSearch)\n        or tolower(Entities) contains UserSearch\n        or tolower(Entities) contains strcat('\"name\":\"', UserLocal, '\"')\n        or tolower(CompromisedEntity) contains UserLocal;\nA\n| mv-expand E = parse_json(Entities)\n| where tolower(tostring(E.Type)) == \"file\"\n| extend File = replace_string(strcat(tostring(E.Directory), \"/\", tostring(E.Name)), \"//\", \"/\")\n| where File != \"/\"\n| summarize Alerts = dcount(SystemAlertId), Devices = dcount(CompromisedEntity),\n            AlertNames = strcat_array(make_set(AlertName, 3), \", \"),\n            LastSeen = max(TimeGenerated)\n    by File\n| top 10 by Alerts desc",
+                    "size": 0,
+                    "title": "📁 Top Files from Alerts",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "table",
+                    "timeContextFromParameter": "TimeRange",
+                    "gridSettings": {
+                      "filter": true,
+                      "rowLimit": 1000
+                    }
+                  },
+                  "name": "detection-alerts-09"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "// Time range: TimeRange parameter\nlet TargetDevice = trim(\" \", \"{DeviceName}\");\nlet UserSearch = tolower(trim(\" \", \"{UserName}\"));\nlet UserLocal = tostring(split(UserSearch, \"@\")[0]);\nlet A = SecurityAlert\n    | where TimeGenerated {TimeRange}\n    | summarize arg_max(TimeGenerated, *) by SystemAlertId\n    | where isempty(TargetDevice) or CompromisedEntity has TargetDevice or Entities has TargetDevice\n    | where isempty(UserSearch)\n        or tolower(Entities) contains UserSearch\n        or tolower(Entities) contains strcat('\"name\":\"', UserLocal, '\"')\n        or tolower(CompromisedEntity) contains UserLocal;\nA\n| mv-expand E = parse_json(Entities)\n| extend T = tolower(tostring(E.Type))\n| extend IOC = case(\n    T == \"ip\", tostring(E.Address),\n    T == \"url\", tostring(E.Url),\n    T == \"dns\", tostring(E.DomainName),\n    T == \"filehash\" and tostring(E.Algorithm) =~ \"SHA256\", tostring(E.Value),\n    \"\")\n| where isnotempty(IOC)\n| extend Type = case(T == \"ip\", \"🌐 IP\", T == \"url\", \"🔗 URL\", T == \"dns\", \"🏷️ Domain\", \"#️⃣ SHA256\")\n| summarize Alerts = dcount(SystemAlertId), Devices = dcount(CompromisedEntity),\n            AlertNames = strcat_array(make_set(AlertName, 3), \", \"),\n            LastSeen = max(TimeGenerated)\n    by Type, IOC\n| top 10 by Alerts desc",
+                    "size": 0,
+                    "title": "🌐 Top IOCs from Alerts",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "visualization": "table",
+                    "timeContextFromParameter": "TimeRange",
+                    "gridSettings": {
+                      "filter": true,
+                      "rowLimit": 1000
+                    }
+                  },
+                  "name": "detection-alerts-10"
                 }
               ]
             },
