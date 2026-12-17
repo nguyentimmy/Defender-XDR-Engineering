@@ -19,7 +19,7 @@ Deploy the whole workbook in one step with the ARM template, or paste the galler
 | Tab | Mode | Question it answers |
 | --- | --- | --- |
 | 🖥️ **Detection Dashboard** | Passive, continuous | *What's alerting, how bad is it, and where?* |
-| 🛡️ **EDR Dashboard** (AV + ASR) | Passive, continuous | *What did Defender catch or block — did it clean up, and is the sensor even reporting?* |
+| 🛡️ **EDR Dashboard** (AV + ASR + Exploit Guard) | Passive, continuous | *What did Defender catch or block — did it clean up, and is the sensor even reporting?* |
 | 🔍 **Incident Response Dashboard** | On-demand, one entity | *What happened to this device, user or email, before and after compromise?* |
 | 📊 **KPI Metrics** | Retrospective | *How fast and how accurately is the SOC responding?* |
 | 🎯 **Threat Hunting** | Active, daily | *What's happening that nothing caught yet?* |
@@ -76,7 +76,7 @@ Panels are parameterized — **Hostname** + **Time Range** (plus **User** where 
 
 ## 🛡️ EDR Dashboard
 
-**Purpose: confirm what Defender caught and blocked — and whether the sensors can be trusted.** Two groups: [AV Dashboard](EDR%20Dashboard/AV%20Dashboard.md) and [ASR Dashboard](EDR%20Dashboard/ASR%20Dashboard.md).
+**Purpose: confirm what Defender caught and blocked — and whether the sensors can be trusted.** Three groups: [AV Dashboard](EDR%20Dashboard/AV%20Dashboard.md), [ASR Dashboard](EDR%20Dashboard/ASR%20Dashboard.md) and [Exploit Guard Dashboard](EDR%20Dashboard/Exploit%20Guard%20Dashboard.md).
 
 ### 🦠 AV
 - **Antivirus Detections** — every detection risk-scored by remediation status, whether it was running, threat family, and path
@@ -90,6 +90,13 @@ Panels are parameterized — **Hostname** + **Time Range** (plus **User** where 
 - **Hits by Rule, Block vs. Audit, Severity, Over Time** — which rules fire and how hard
 - **Top Triggering Processes + Top Devices** — attack tooling vs. legitimate apps needing an exclusion
 - **Audit-Only Rules** — rules that have never blocked, ranked as candidates to move from Audit to Block
+
+### 🛡️ Exploit Guard
+- **Exploit Guard Events** — every Network Protection, Controlled Folder Access, Exploit Protection and SmartScreen event, user overrides first
+- **Overview tiles, by Feature, Over Time, Block vs Audit vs Warn** — volume and mode at a glance
+- **Top Destinations** — C2 or phishing destinations blocked or warned
+- **Controlled Folder Access apps** — early ransomware signal, or legitimate apps needing an allow entry
+- **Exploit Protection Mitigations** — which mitigations fire most
 
 > 💡 A detection marked **Not Remediated** is worth more attention than three clean removals. And check sensor health first: a device that isn't reporting looks identical to a clean one.
 
