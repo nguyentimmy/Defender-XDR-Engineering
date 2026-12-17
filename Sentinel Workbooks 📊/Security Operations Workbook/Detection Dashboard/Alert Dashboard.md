@@ -15,6 +15,9 @@ The **Alert Dashboard** group of the Detection Dashboard tab: an at-a-glance vie
 | 📂 Alert Status | Pie chart | New vs. In Progress vs. Resolved |
 | 🔟 Top 10 Alert Types | Grid | Noisiest alerts with severity, product, tactics, devices, users and first/last seen |
 | 📈 Alerts Over Time by Severity | Time chart | Alert volume trend by severity |
+| 💻 Top Commands from Alerts | Grid | Command lines most often seen in alert evidence |
+| 📁 Top Files from Alerts | Grid | Files most often named in alert evidence |
+| 🌐 Top IOCs from Alerts | Grid | IPs, URLs, domains and hashes most often seen in alert evidence |
 
 **Notes**
 - Uses `SecurityAlert` because `AlertInfo` / `AlertEvidence` are empty in Sentinel unless streamed separately.
@@ -263,6 +266,122 @@ let A = SecurityAlert
 A
 | summarize Alerts = count() by bin(TimeGenerated, 1h), AlertSeverity
 | render timechart
+```
+
+</details>
+
+---
+
+## 💻 Top Commands from Alerts
+Grid. The command lines most often seen in alert evidence: the same command across many alerts or devices is usually one attacker playbook or one noisy tool.
+
+⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (21 lines)</summary>
+
+```kql
+// Time range: TimeRange parameter
+let TargetDevice = trim(" ", "{DeviceName}");
+let UserSearch = tolower(trim(" ", "{UserName}"));
+let UserLocal = tostring(split(UserSearch, "@")[0]);
+let A = SecurityAlert
+    | where TimeGenerated {TimeRange}
+    | summarize arg_max(TimeGenerated, *) by SystemAlertId
+    | where isempty(TargetDevice) or CompromisedEntity has TargetDevice or Entities has TargetDevice
+    | where isempty(UserSearch)
+        or tolower(Entities) contains UserSearch
+        or tolower(Entities) contains strcat('"name":"', UserLocal, '"')
+        or tolower(CompromisedEntity) contains UserLocal;
+A
+| mv-expand E = parse_json(Entities)
+| where tolower(tostring(E.Type)) == "process" and isnotempty(tostring(E.CommandLine))
+| extend Command = substring(tostring(E.CommandLine), 0, 300)
+| summarize Alerts = dcount(SystemAlertId), Devices = dcount(CompromisedEntity),
+            AlertNames = strcat_array(make_set(AlertName, 3), ", "),
+            LastSeen = max(TimeGenerated)
+    by Command
+| top 10 by Alerts desc
+```
+
+</details>
+
+---
+
+## 📁 Top Files from Alerts
+Grid. The files most often named in alert evidence, with how many alerts and devices they touched.
+
+⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (22 lines)</summary>
+
+```kql
+// Time range: TimeRange parameter
+let TargetDevice = trim(" ", "{DeviceName}");
+let UserSearch = tolower(trim(" ", "{UserName}"));
+let UserLocal = tostring(split(UserSearch, "@")[0]);
+let A = SecurityAlert
+    | where TimeGenerated {TimeRange}
+    | summarize arg_max(TimeGenerated, *) by SystemAlertId
+    | where isempty(TargetDevice) or CompromisedEntity has TargetDevice or Entities has TargetDevice
+    | where isempty(UserSearch)
+        or tolower(Entities) contains UserSearch
+        or tolower(Entities) contains strcat('"name":"', UserLocal, '"')
+        or tolower(CompromisedEntity) contains UserLocal;
+A
+| mv-expand E = parse_json(Entities)
+| where tolower(tostring(E.Type)) == "file"
+| extend File = replace_string(strcat(tostring(E.Directory), "/", tostring(E.Name)), "//", "/")
+| where File != "/"
+| summarize Alerts = dcount(SystemAlertId), Devices = dcount(CompromisedEntity),
+            AlertNames = strcat_array(make_set(AlertName, 3), ", "),
+            LastSeen = max(TimeGenerated)
+    by File
+| top 10 by Alerts desc
+```
+
+</details>
+
+---
+
+## 🌐 Top IOCs from Alerts
+Grid. IPs, URLs, domains and SHA256 hashes most often seen in alert evidence. Good candidates to check in iOWLc and to block.
+
+⏱️ **Time range:** TimeRange parameter.
+
+<details>
+<summary>📜 Show KQL (28 lines)</summary>
+
+```kql
+// Time range: TimeRange parameter
+let TargetDevice = trim(" ", "{DeviceName}");
+let UserSearch = tolower(trim(" ", "{UserName}"));
+let UserLocal = tostring(split(UserSearch, "@")[0]);
+let A = SecurityAlert
+    | where TimeGenerated {TimeRange}
+    | summarize arg_max(TimeGenerated, *) by SystemAlertId
+    | where isempty(TargetDevice) or CompromisedEntity has TargetDevice or Entities has TargetDevice
+    | where isempty(UserSearch)
+        or tolower(Entities) contains UserSearch
+        or tolower(Entities) contains strcat('"name":"', UserLocal, '"')
+        or tolower(CompromisedEntity) contains UserLocal;
+A
+| mv-expand E = parse_json(Entities)
+| extend T = tolower(tostring(E.Type))
+| extend IOC = case(
+    T == "ip", tostring(E.Address),
+    T == "url", tostring(E.Url),
+    T == "dns", tostring(E.DomainName),
+    T == "filehash" and tostring(E.Algorithm) =~ "SHA256", tostring(E.Value),
+    "")
+| where isnotempty(IOC)
+| extend Type = case(T == "ip", "🌐 IP", T == "url", "🔗 URL", T == "dns", "🏷️ Domain", "#️⃣ SHA256")
+| summarize Alerts = dcount(SystemAlertId), Devices = dcount(CompromisedEntity),
+            AlertNames = strcat_array(make_set(AlertName, 3), ", "),
+            LastSeen = max(TimeGenerated)
+    by Type, IOC
+| top 10 by Alerts desc
 ```
 
 </details>
