@@ -25,7 +25,7 @@ Deploy the whole workbook in one step with the ARM template, or paste the galler
 | 🎯 **Threat Hunting** | Active, daily | *What's happening that nothing caught yet?* |
 | 📡 **SIEM Dashboard** | Passive, continuous | *Is the data we detect on still arriving, on time and within budget?* |
 
-Panels are parameterized — **Hostname** + **Time Range** (plus **User** where it applies). Leave the filters empty for a fleet-wide sweep, or fill them in to scope to one device or user.
+Each dashboard page is a collapsible section with its own **🔎 Search**: **Hostname** + **Time Range** (plus **User** where it applies). Leave the filters empty for a fleet-wide sweep, or fill them in to scope to one device or user.
 
 ---
 

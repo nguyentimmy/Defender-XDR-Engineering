@@ -267,43 +267,127 @@ def parameters_item():
     }
 
 
+# One-line description under each section heading.
+PAGE_DESC = {
+    "alerts": "Everything that alerted, by severity, product, MITRE tactic, entity and trend.",
+    "incidents": "Incidents (cases): what's open, who owns it, and how they close.",
+    "av": "What antivirus caught, whether it was remediated, EDR evasion attempts and sensor health.",
+    "asr": "What ASR blocked or audited, and which rules are ready to move from Audit to Block.",
+    "eg": "Network Protection, Controlled Folder Access, Exploit Protection and SmartScreen: blocked, audited or clicked past.",
+    "device": "One risk-scored timeline for a single endpoint. Enter a **Hostname** to start.",
+    "user": "Sign-ins, risk, MFA, mailbox and cloud activity for one user. Enter a **User UPN** to start.",
+    "email": "Find an email by sender, recipient, subject or message ID and see what happened to it.",
+    "exfil": "Data leaving the environment across Windows, Linux and Microsoft 365.",
+    "kpi": "How fast the SOC detects, picks up and resolves incidents.",
+    "daily": "Daily threat hunts across endpoint, email and identity, each in its own table.",
+    "ai": "LLM API usage, AI tooling and machine-speed attacker behavior.",
+    "siem": "Ingestion, cost and health of the Sentinel workspace.",
+}
+
+# Pages whose panels stay hidden until this parameter is filled in, with the hint shown instead.
+GATED = {
+    "device": ("Device", "👆 Enter a **Hostname** above to load the investigation."),
+    "user": ("UPN", "👆 Enter a **User UPN** above to load the investigation."),
+}
+
+# Each section's own parameter names start with this, e.g. AsrTime, AsrDevice.
+PREFIX = {"alerts": "Alert", "incidents": "Inc", "av": "Av", "asr": "Asr", "eg": "Eg", "device": "Dev", "user": "Usr",
+          "email": "Mail", "exfil": "Exfil", "kpi": "Kpi", "daily": "Daily", "ai": "Ai", "siem": "Siem"}
+
+NO_DATA = "✅ Nothing found for this search and time range"
+PLACEHOLDER = re.compile(r"\{(TimeRange|DeviceName|UserName|UserPrincipalName|Owner)(:[a-z]+)?\}")
+SUFFIX = {"TimeRange": "Time", "DeviceName": "Device", "UserName": "User", "UserPrincipalName": "UPN", "Owner": "Owner"}
+DURATIONS = [3600000, 14400000, 43200000, 86400000, 259200000, 604800000, 1209600000, 2592000000]
+
+
+def scoped(text, prefix):
+    """Rename the shared parameters to this section's own names, e.g. {TimeRange} -> {AsrTime}."""
+    return PLACEHOLDER.sub(lambda m: "{" + prefix + SUFFIX[m.group(1)] + (m.group(2) or "") + "}", text)
+
+
+def search_item(name, prefix, used, extra):
+    def text(p, label, desc):
+        return {"id": sid("param", prefix, p), "version": "KqlParameterItem/1.0", "name": p, "label": label,
+                "type": 1, "description": desc, "value": "", "typeSettings": {"isSearchBox": True},
+                "timeContext": {"durationMs": 86400000}}
+    params = []
+    if "DeviceName" in used:
+        params.append(text(prefix + "Device", "Hostname", "Device name or part of it. Leave empty for all devices."))
+    if "UserName" in used:
+        params.append(text(prefix + "User", "User", "UPN or name part. Leave empty for all users."))
+    if "UserPrincipalName" in used:
+        params.append(text(prefix + "UPN", "User UPN", "UPN or part of it."))
+    params += [text(p, label, desc) for p, label, desc in extra]
+    if "Owner" in used:
+        params.append({"id": sid("param", prefix, "Owner"), "version": "KqlParameterItem/1.0", "name": prefix + "Owner",
+                       "label": "Analyst", "type": 2, "isRequired": True, "multiSelect": False,
+                       "description": "Incident owner. All shows every incident.",
+                       "query": scoped(OWNER_QUERY, prefix), "value": "*",
+                       "typeSettings": {"additionalResourceOptions": ["value::all"], "selectAllValue": "*", "showDefault": False},
+                       "timeContext": {"durationMs": 604800000}, "timeContextFromParameter": prefix + "Time",
+                       "queryType": 0, "resourceType": "microsoft.operationalinsights/workspaces"})
+    params.append({"id": sid("param", prefix, "Time"), "version": "KqlParameterItem/1.0", "name": prefix + "Time",
+                   "label": "Time Range", "type": 4, "isRequired": True, "value": {"durationMs": 604800000},
+                   "typeSettings": {"selectableValues": [{"durationMs": d} for d in DURATIONS], "allowCustom": True}})
+    return {"type": 9, "content": {"version": "KqlParameterItem/1.0", "crossComponentResources": [], "parameters": params,
+            "style": "above", "title": "🔎 Search", "queryType": 0,
+            "resourceType": "microsoft.operationalinsights/workspaces"},
+            "name": name, "styleSettings": {"showBorder": True}}
+
+
+def section_item(tab, page, page_label, rel, expanded=False):
+    """One collapsible section per page: heading, collapsed About, Search, then the panels."""
+    prefix = PREFIX[page]
+    panels = parse_panels(ROOT / rel, page_label.split(" ", 1)[1])
+    used = set(m.group(1) for p in panels for m in PLACEHOLDER.finditer(p["query"]))
+    used.add("TimeRange")
+    items = [text_item(f"# {page_label}\n{PAGE_DESC.get(page, '')}", f"{tab}-{page}-heading")]
+    about = about_text(ROOT / rel)
+    if about:
+        items.append({"type": 12, "content": {"version": "NotebookGroup/1.0", "groupType": "editable", "title": "📝 About",
+                      "expandable": True, "expanded": False, "items": [text_item(about, f"{tab}-{page}-about")]},
+                      "name": f"{tab}-{page}-about-group", "styleSettings": {"showBorder": True}})
+    items.append(search_item(f"{tab}-{page}-search", prefix, used, PAGE_PARAMS.get(rel, [])))
+    gate = GATED.get(page)
+    if gate:
+        hint = text_item(gate[1], f"{tab}-{page}-hint")
+        hint["conditionalVisibility"] = {"parameterName": prefix + gate[0], "comparison": "isEqualTo", "value": ""}
+        items.append(hint)
+    for i, p in enumerate(panels, 1):
+        q = query_item(tab, page, i, p)
+        c = q["content"]
+        c["query"] = scoped(c["query"], prefix)
+        if c.get("timeContextFromParameter"):
+            c["timeContextFromParameter"] = prefix + "Time"
+        if c["visualization"] == "table":
+            c["noDataMessage"] = NO_DATA
+            c["noDataMessageStyle"] = 3
+        if gate:
+            q["conditionalVisibility"] = {"parameterName": prefix + gate[0], "comparison": "isNotEqualTo", "value": ""}
+        items.append(q)
+    group = {"type": 12, "content": {"version": "NotebookGroup/1.0", "groupType": "editable", "title": page_label,
+             "expandable": True, "expanded": expanded, "items": items},
+             "name": f"{tab}-{page}-group", "styleSettings": {"showBorder": True}}
+    return group, len(panels)
+
+
 def build():
     items = [
         text_item("# 📊 Security Operations Workbook\n" + DISCLAIMER, "header"),
-        parameters_item(),
+        {"type": 9, "content": {"version": "KqlParameterItem/1.0", "crossComponentResources": [], "parameters": [
+            {"id": sid("param", "selectedTab"), "version": "KqlParameterItem/1.0", "name": "selectedTab", "type": 1,
+             "value": TABS[0][0], "isHiddenWhenLocked": True, "timeContext": {"durationMs": 86400000}}],
+            "style": "pills", "queryType": 0, "resourceType": "microsoft.operationalinsights/workspaces"},
+         "name": "tab-state"},
         tabs_item("selectedTab", [(t, label) for t, label, _ in TABS], "tabs"),
     ]
     counts = {}
     for tab, tab_label, pages in TABS:
-        tab_items = []
-        sub_param = f"{tab}View"
-        if len(pages) > 1:
-            tab_items.append(tabs_item(sub_param, [(p, l) for p, l, _ in pages], f"{tab}-subtabs"))
         for page, page_label, rel in pages:
-            panels = parse_panels(ROOT / rel, page_label.split(" ", 1)[1])
-            counts[rel] = len(panels)
-            page_items = [query_item(tab, page, i, p) for i, p in enumerate(panels, 1)]
-            if rel in PAGE_PARAMS:
-                page_items.insert(0, page_parameters_item(f"{tab}-{page}-params", PAGE_PARAMS[rel]))
-            about = about_text(ROOT / rel)
-            if about:
-                page_items.insert(0, text_item(about, f"{tab}-{page}-about"))
-            if len(pages) > 1:
-                tab_items.append(group_item(f"{tab}-{page}-group", page_items, sub_param, page))
-            else:
-                tab_items.extend(page_items)
-        items.append(group_item(f"{tab}-group", tab_items, "selectedTab", tab))
-
-    # Default the tab parameters so the workbook doesn't open blank.
-    for tab, _, pages in TABS:
-        if len(pages) > 1:
-            items[1]["content"]["parameters"].append({
-                "id": sid("param", f"{tab}View"), "version": "KqlParameterItem/1.0", "name": f"{tab}View",
-                "type": 1, "value": pages[0][0], "isHiddenWhenLocked": True,
-                "timeContext": {"durationMs": 86400000}})
-    items[1]["content"]["parameters"].append({
-        "id": sid("param", "selectedTab"), "version": "KqlParameterItem/1.0", "name": "selectedTab",
-        "type": 1, "value": TABS[0][0], "isHiddenWhenLocked": True, "timeContext": {"durationMs": 86400000}})
+            group, n = section_item(tab, page, page_label, rel, expanded=len(pages) == 1)
+            counts[rel] = n
+            group["conditionalVisibility"] = {"parameterName": "selectedTab", "comparison": "isEqualTo", "value": tab}
+            items.append(group)
 
     workbook = {
         "version": "Notebook/1.0",
