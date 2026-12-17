@@ -60,7 +60,7 @@ The panel title comes from the heading above each block, and the chart type from
 | 🎯 Threat Hunt Dashboard | 📅 Daily Hunts · 🤖 AI Autonomous Threats Hunts |
 | 📡 SIEM Dashboard | |
 
-One parameter bar at the top drives every tab: **Time Range**, **Hostname**, **User**, **User UPN** and **Analyst**. Leave the text filters empty for a fleet-wide view.
+Each tab is a set of collapsible sections, one per dashboard page. Every section has a collapsed **📝 About** at the top and its own **🔎 Search** (Time Range plus Hostname, User, User UPN or Analyst where the page uses them), so filtering one section doesn't change another. Leave the text filters empty for a fleet-wide view. Device and User Investigation stay hidden until a Hostname or UPN is entered.
 
 ## 📌 Notes
 
