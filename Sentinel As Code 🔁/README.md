@@ -1,10 +1,14 @@
 # 🔁 Sentinel As Code
 
-Treat Microsoft Sentinel content like application code. Analytics rules, hunting queries, watchlists, workbooks, parsers and playbooks live in GitHub, every change goes through a reviewed pull request, and a **CI/CD pipeline** deploys it to the workspace. The portal stops being where content is written and becomes where it runs.
+**One central, automated way to manage everything in Microsoft Sentinel.** Analytics rules, threat hunts, watchlists, workbooks, parsers and playbooks live in GitHub, and a CI/CD pipeline deploys them to Sentinel. Any change, whether written by an analyst or drafted by an AI assistant such as Claude, follows the same path:
+
+> 🧠 **Threat intel / idea** → 🤖 **AI or analyst drafts the change** → 🔀 **GitHub pull request** → 🧪 **automated checks** → 👀 **human review** → 🚀 **Sentinel**
+
+**Detection as Code** is the core example: analytics rules managed this way. Sentinel As Code applies the same CI/CD pipeline to all Sentinel content, so a new detection or hunt can go from threat intel to production in minutes, with history, review and rollback built in.
 
 | 📁 Folder | What's in it |
 | --- | --- |
-| 🔁 [Detection as Code](Detection%20as%20Code/) | SOP for GitHub to Sentinel: repo layout, connecting Sentinel Repositories, PR review, rule lifecycle and the 30–60 day review. Also as a [PDF](Detection%20as%20Code/Detection_as_Code_SOP.pdf) |
+| 🔁 [Detection as Code](Detection%20as%20Code/) | The core example. SOP for GitHub to Sentinel: repo layout, connecting Sentinel Repositories, PR review, rule lifecycle and the 30–60 day review. Also as a [PDF](Detection%20as%20Code/Detection_as_Code_SOP.pdf) |
 
 ---
 
@@ -20,11 +24,44 @@ Treat Microsoft Sentinel content like application code. Analytics rules, hunting
 
 ---
 
+## 🤖 AI-assisted workflow: threat intel to detection
+
+**Example:** a threat intel report says a group is targeting your industry with device code phishing and then registering new MFA methods.
+
+| Step | Who | What happens |
+| --- | --- | --- |
+| 1️⃣ Intel arrives | Analyst | Paste the report (or its IOCs and TTPs) into Claude or another AI assistant |
+| 2️⃣ Gap check | AI | Compare the TTPs against the rules and hunts already in the repo: what's covered, what needs updating, what's missing |
+| 3️⃣ Draft | AI | Update an existing rule (new IOCs, tighter logic) or create a new detection or hunt in the repo's format: fixed GUID, entity mappings, tuning notes, response steps |
+| 4️⃣ Pull request | AI | Open a branch and PR that links the intel and explains each change |
+| 5️⃣ CI checks | Pipeline | JSON, ARM and KQL checks run automatically; failures go back to step 3 |
+| 6️⃣ Review | Analyst | Read the logic, check noise and false positives, approve |
+| 7️⃣ Deploy | Pipeline | Merge to the deploy branch; Sentinel Repositories deploys only what changed |
+| 8️⃣ Validate | Analyst + AI | Fire the rule in the lab, watch alert volume, tune through another PR |
+
+### 🛡️ Guardrails for AI-authored changes
+
+- **A human approves every merge.** The AI drafts and opens PRs; it never merges to the production branch. Enforce this with branch protection and required reviewers.
+- **CI checks are required.** AI output goes through the same gates as human work, and a PR can't merge until they pass.
+- **New rules start safe.** Ship new or heavily changed rules disabled or at lower severity, or deploy to a dev workspace first, then promote.
+- **Every change is traceable.** The PR links the intel source, so anyone can see why a rule exists and who approved it.
+- **Least privilege.** The AI's GitHub access is limited to branches and PRs. Only the pipeline's identity can deploy to Sentinel.
+
+### 🎯 Good uses
+
+- New threat intel → new detection, or new IOCs added to an existing one
+- Hunt that keeps finding real activity → promoted to a detection rule
+- Noisy rule → tuned with exclusions, with the reasoning in the PR
+- Same change rolled out to every workspace at once
+
+---
+
 ## 🏗️ Pipeline at a glance
 
 ```mermaid
 flowchart LR
-    A[✍️ Author<br/>branch + rule JSON] --> B[🔀 Pull request]
+    I[🧠 Threat intel] --> A[✍️ AI or analyst drafts<br/>branch + rule JSON]
+    A --> B[🔀 Pull request]
     B --> C[🧪 CI checks<br/>JSON, ARM, KQL]
     C --> D[👀 Peer review]
     D --> E[✅ Merge to the<br/>deploy branch]
@@ -36,7 +73,7 @@ flowchart LR
 
 | Stage | 🔁 CI/CD term | What happens |
 | --- | --- | --- |
-| ✍️ Author | Develop | Write or change the rule on a feature branch, as an ARM template with a fixed GUID |
+| ✍️ Author | Develop | An analyst or AI assistant writes or changes the rule or hunt on a feature branch, as an ARM template with a fixed GUID |
 | 🔀 Pull request | Change request | Describe the change, link the ticket or hunt that justified it |
 | 🧪 Checks | Continuous integration | Automated validation of JSON, ARM schema and KQL (see below) |
 | 👀 Review | Approval gate | A second analyst checks logic, noise, entity mapping and response steps |
