@@ -28,6 +28,7 @@ Everything is built and tested in an Azure homelab (Windows and Linux endpoints 
 | 🩹 [MDXDR Vulnerability Management](MDXDR%20Vulnerability%20Management%20🩹/) | Defender TVM hunts (CISA KEV, exploitable, zero-day candidates, internet-facing) and a dark-themed Power BI report |
 | 📊 [Sentinel Workbooks](Sentinel%20Workbooks%20📊/) | The Security Operations workbook (6 tabs, deployable JSON, standalone KQL) and the Cloud Security workbook (AKS) |
 | 📚 [Sentinel Playbooks](Sentinel%20Playbooks%20📚/) | SOAR playbooks |
+| 🔁 [Sentinel As Code](Sentinel%20As%20Code%20🔁/) | Managing Sentinel content in GitHub: the [Detection as Code SOP](Sentinel%20As%20Code%20🔁/Detection%20as%20Code/) (reviewed PRs, automatic deployment through Sentinel Repositories) |
 
 ### 🚨 Detection Rules
 
@@ -36,7 +37,6 @@ Everything is built and tested in an Azure homelab (Windows and Linux endpoints 
 | **🤖 AI Detection** | LLM-driven offensive agents, offensive AI tooling, machine-speed discovery, scanning and sign-in spraying |
 | **☁️ Cloud Detection** | Stolen AWS keys used at machine speed, instance roles used outside AWS, permission testing, CloudWatch secret searches, ARTEX task archives in S3 |
 | **📁 Standard Detection** | Break-glass account use, DCSync, mass file encryption, MFA changes on admins, sensitive config downloads |
-| **🔁 Detection as Code** | SOP for managing Sentinel rules in GitHub with reviewed PRs and automatic deployment through Sentinel Repositories |
 
 ### 🔍 Threat Hunts
 
