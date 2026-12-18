@@ -1,6 +1,6 @@
 # 🚨 AI Agent & ARTEX Detection Rules
 
-Nineteen detection rules for autonomous AI attack agents like ARTEX, its forks (ScopeWeaver, AntiFox, Guanlan SEC and others), other agentic frameworks (Cairn, CyberStrikeAI, PentAGI, Hermes, HexStrike, Strix) and the steps their operators take. Ten run as Microsoft Sentinel scheduled analytic rules and nine as Defender custom detections. They pair with the **AI & Autonomous Threats** workbook.
+Twenty-two detection rules for autonomous AI attack agents like ARTEX, its forks (ScopeWeaver, AntiFox, Guanlan SEC and others), other agentic frameworks (Cairn, CyberStrikeAI, PentAGI, Hermes, HexStrike, Strix) and the steps their operators take. Ten run as Microsoft Sentinel scheduled analytic rules and twelve as Defender custom detections. They pair with the **AI & Autonomous Threats** workbook.
 
 | # | Rule | Platform | Severity | Catches |
 |---|------|----------|----------|---------|
@@ -23,6 +23,9 @@ Nineteen detection rules for autonomous AI attack agents like ARTEX, its forks (
 | 17 | [🧠 AI Agent CLI Running Attack Tools](AI%20Agent%20CLI%20Running%20Attack%20Tools.md) | Defender | Medium | Scanners and exploit tools started by Claude Code, Codex, Qwen Code, Kimi or opencode |
 | 18 | [🛰️ ARTEX Running on a Host](ARTEX%20Running%20on%20a%20Host.md) | Defender | High | ARTEX's command shim, recording proxy login, skill scripts or slow-scan flags on a host |
 | 19 | [⏱️ Fixed-Rhythm Password Spray](Fixed-Rhythm%20Password%20Spray.md) | Sentinel | High / Medium | One IP failing sign-ins for many users at a steady, machine-timed pace |
+| 20 | [🧬 ARTEX SerDia Supply Chain Payload](ARTEX%20SerDia%20Supply%20Chain%20Payload.md) | Defender | High | Payloads, Startup scripts, key-recovery DLLs and hashes from the ARTEX-linked SerDia updater attack |
+| 21 | [🪝 Agent Settings or Hooks Tampering](Agent%20Settings%20or%20Hooks%20Tampering.md) | Defender | Medium | Claude Code, Gemini CLI, Cursor, VS Code or MCP settings written by another process |
+| 22 | [🪱 AI Hulud Worm Activity](AI%20Hulud%20Worm%20Activity.md) | Defender | High | AI Hulud's `.github/setup.js` loader, `~/.cheopis` cache or infrastructure |
 
 Each rule has its own file with the query, rule settings, tuning and lab testing steps.
 
@@ -36,7 +39,7 @@ Rules 1 to 6, 14 to 16 and 19 run as Microsoft Sentinel scheduled analytic rules
 
 ## 🛡️ Defender Custom Detections
 
-Rules 7 to 13, 17 and 18 return one row per event, so they run as Defender custom detections: they alert faster than scheduled rules and can act on the device.
+Rules 7 to 13, 17, 18 and 20 to 22 return one row per event, so they run as Defender custom detections: they alert faster than scheduled rules and can act on the device.
 
 ---
 
@@ -50,4 +53,4 @@ Rules 14 to 17 and 19 catch behaviors shared by agentic attack frameworks (ARTEX
 
 **Sentinel rules (1 to 6, 14 to 16 and 19):** go to **Microsoft Sentinel > Analytics > Create > Scheduled query rule** (in the Defender portal: **Microsoft Sentinel > Configuration > Analytics**). Enter the name and severity from the rule's settings, paste the query, map entities, add custom details, the alert name format and (for rules 1, 2, 15, 16 and 19) the severity column, set the schedule and threshold, turn on incident creation and alert grouping, then **Review + create**.
 
-**Defender custom detections (7 to 13, 17 and 18):** in the Defender portal, go to **Hunting > Advanced hunting**, run the query, and select **Create detection rule**. Enter the name, severity, category and frequency, map the impacted entities, add any actions, set the scope (exclude pentest device groups), then **Submit**. If Defender won't accept **Continuous (NRT)** for a query, choose **Every hour**.
+**Defender custom detections (7 to 13, 17, 18 and 20 to 22):** in the Defender portal, go to **Hunting > Advanced hunting**, run the query, and select **Create detection rule**. Enter the name, severity, category and frequency, map the impacted entities, add any actions, set the scope (exclude pentest device groups), then **Submit**. If Defender won't accept **Continuous (NRT)** for a query, choose **Every hour**.

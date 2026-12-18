@@ -1,6 +1,6 @@
 # ⏱️ Fixed-Rhythm Password Spray
 
-**Rule 19 of 19** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High / Medium
+**Rule 19 of 22** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High / Medium
 
 > **Catches:** One address failing sign-ins for many users at a steady, machine-timed pace
 
