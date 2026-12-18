@@ -1,6 +1,6 @@
 # 🔓 Sensitive File Served
 
-**Rule 3 of 19** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High
+**Rule 3 of 22** in the AI Detection set ([all rules](README.md)) · **Platform:** Sentinel · **Severity:** High
 
 > **Catches:** A web server returning `.env`, `.git`, keys or configs with a 2xx
 
