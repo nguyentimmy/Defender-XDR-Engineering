@@ -1,0 +1,434 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "title": "Isolate Device",
+    "description": "Isolates every host on the incident in Defender (investigation package first, then full isolation) and comments the result. Hosts in the ProtectedAssets watchlist are skipped. Run it by hand from an incident, or enable the automation rule to run it when an analyst tags an incident Isolate-Device."
+  },
+  "parameters": {
+    "workspace": {
+      "type": "String",
+      "metadata": {
+        "description": "Name of the Sentinel Log Analytics workspace. It must be in the resource group you deploy to."
+      }
+    },
+    "PlaybookName": {
+      "type": "String",
+      "defaultValue": "SOAR-Isolate-Device"
+    }
+  },
+  "variables": {
+    "SentinelConnectionName": "[concat('azuresentinel-', parameters('PlaybookName'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Web/connections",
+      "apiVersion": "2016-06-01",
+      "name": "[variables('SentinelConnectionName')]",
+      "location": "[resourceGroup().location]",
+      "kind": "V1",
+      "properties": {
+        "displayName": "[variables('SentinelConnectionName')]",
+        "customParameterValues": {},
+        "parameterValueType": "Alternative",
+        "api": {
+          "id": "[subscriptionResourceId('Microsoft.Web/locations/managedApis', resourceGroup().location, 'azuresentinel')]"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2019-05-01",
+      "name": "[parameters('PlaybookName')]",
+      "location": "[resourceGroup().location]",
+      "tags": {
+        "hidden-SentinelTemplateName": "SOAR-Isolate-Device",
+        "Purpose": "Device isolation"
+      },
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/connections', variables('SentinelConnectionName'))]"
+      ],
+      "properties": {
+        "state": "Enabled",
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "$connections": {
+              "defaultValue": {},
+              "type": "Object"
+            }
+          },
+          "triggers": {
+            "Microsoft_Sentinel_incident": {
+              "type": "ApiConnectionWebhook",
+              "inputs": {
+                "body": {
+                  "callback_url": "@{listCallbackUrl()}"
+                },
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "path": "/incident-creation"
+              }
+            }
+          },
+          "actions": {
+            "Init_ActionLog": {
+              "type": "InitializeVariable",
+              "inputs": {
+                "variables": [
+                  {
+                    "name": "ActionLog",
+                    "type": "array",
+                    "value": []
+                  }
+                ]
+              },
+              "runAfter": {}
+            },
+            "Get_ProtectedAssets": {
+              "type": "Http",
+              "inputs": {
+                "method": "GET",
+                "uri": "[concat('https://management.azure.com', resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), '/providers/Microsoft.SecurityInsights/watchlists/ProtectedAssets/watchlistItems?api-version=2023-02-01')]",
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "audience": "https://management.azure.com/"
+                }
+              },
+              "runAfter": {
+                "Init_ActionLog": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Protected_values": {
+              "type": "Select",
+              "inputs": {
+                "from": "@body('Get_ProtectedAssets')?['value']",
+                "select": "@toLower(string(item()?['properties']?['itemsKeyValue']?['Value']))"
+              },
+              "runAfter": {
+                "Get_ProtectedAssets": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Hosts": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'Host')"
+              },
+              "runAfter": {
+                "Protected_values": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "For_each_host": {
+              "type": "Foreach",
+              "foreach": "@body('Hosts')",
+              "actions": {
+                "Host_name": {
+                  "type": "Compose",
+                  "inputs": "@toLower(first(split(coalesce(items('For_each_host')?['properties']?['hostName'], items('For_each_host')?['properties']?['friendlyName'], ''), '.')))",
+                  "runAfter": {}
+                },
+                "Skip_empty_or_protected": {
+                  "type": "If",
+                  "runAfter": {
+                    "Host_name": [
+                      "Succeeded"
+                    ]
+                  },
+                  "expression": {
+                    "or": [
+                      {
+                        "equals": [
+                          "@outputs('Host_name')",
+                          ""
+                        ]
+                      },
+                      {
+                        "contains": [
+                          "@body('Protected_values')",
+                          "@outputs('Host_name')"
+                        ]
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Log_skipped": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "ActionLog",
+                        "value": "⚠️ @{outputs('Host_name')}: in ProtectedAssets (or empty), NOT isolated. Isolate from the Defender portal if you're sure."
+                      },
+                      "runAfter": {}
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Find_machine": {
+                        "type": "Http",
+                        "inputs": {
+                          "method": "GET",
+                          "uri": "https://api.securitycenter.microsoft.com/api/machines?$filter=startswith(computerDnsName,'@{outputs('Host_name')}')",
+                          "authentication": {
+                            "type": "ManagedServiceIdentity",
+                            "audience": "https://api.securitycenter.microsoft.com"
+                          }
+                        },
+                        "runAfter": {}
+                      },
+                      "Log_lookup_failed": {
+                        "type": "AppendToArrayVariable",
+                        "inputs": {
+                          "name": "ActionLog",
+                          "value": "❌ @{outputs('Host_name')}: Defender lookup failed. Check the playbook's Machine.Read.All permission."
+                        },
+                        "runAfter": {
+                          "Find_machine": [
+                            "Failed",
+                            "TimedOut"
+                          ]
+                        }
+                      },
+                      "Machine_found": {
+                        "type": "If",
+                        "runAfter": {
+                          "Match_machine": [
+                            "Succeeded"
+                          ]
+                        },
+                        "expression": {
+                          "and": [
+                            {
+                              "greater": [
+                                "@length(body('Match_machine'))",
+                                0
+                              ]
+                            }
+                          ]
+                        },
+                        "actions": {
+                          "Collect_investigation_package": {
+                            "type": "Http",
+                            "inputs": {
+                              "method": "POST",
+                              "uri": "https://api.securitycenter.microsoft.com/api/machines/@{last(sort(body('Match_machine'), 'lastSeen'))?['id']}/collectInvestigationPackage",
+                              "authentication": {
+                                "type": "ManagedServiceIdentity",
+                                "audience": "https://api.securitycenter.microsoft.com"
+                              },
+                              "body": {
+                                "Comment": "Sentinel incident @{triggerBody()?['object']?['properties']?['incidentNumber']} (SOAR-Isolate-Device)"
+                              }
+                            },
+                            "runAfter": {}
+                          },
+                          "Isolate_device": {
+                            "type": "Http",
+                            "inputs": {
+                              "method": "POST",
+                              "uri": "https://api.securitycenter.microsoft.com/api/machines/@{last(sort(body('Match_machine'), 'lastSeen'))?['id']}/isolate",
+                              "authentication": {
+                                "type": "ManagedServiceIdentity",
+                                "audience": "https://api.securitycenter.microsoft.com"
+                              },
+                              "body": {
+                                "Comment": "Sentinel incident @{triggerBody()?['object']?['properties']?['incidentNumber']} (SOAR-Isolate-Device)",
+                                "IsolationType": "Full"
+                              }
+                            },
+                            "runAfter": {
+                              "Collect_investigation_package": [
+                                "Succeeded",
+                                "Failed",
+                                "TimedOut"
+                              ]
+                            }
+                          },
+                          "Log_isolated": {
+                            "type": "AppendToArrayVariable",
+                            "inputs": {
+                              "name": "ActionLog",
+                              "value": "✅ @{outputs('Host_name')}: investigation package requested, device isolated (Full). Release: Defender portal → device → Release from isolation."
+                            },
+                            "runAfter": {
+                              "Isolate_device": [
+                                "Succeeded"
+                              ]
+                            }
+                          },
+                          "Log_isolate_failed": {
+                            "type": "AppendToArrayVariable",
+                            "inputs": {
+                              "name": "ActionLog",
+                              "value": "❌ @{outputs('Host_name')}: isolation FAILED (@{body('Isolate_device')?['error']?['message']}). It may already be isolated; check the device's Action center."
+                            },
+                            "runAfter": {
+                              "Isolate_device": [
+                                "Failed",
+                                "TimedOut"
+                              ]
+                            }
+                          }
+                        },
+                        "else": {
+                          "actions": {
+                            "Log_not_found": {
+                              "type": "AppendToArrayVariable",
+                              "inputs": {
+                                "name": "ActionLog",
+                                "value": "⚠️ @{outputs('Host_name')}: not found in Defender (not onboarded?), could not isolate."
+                              },
+                              "runAfter": {}
+                            }
+                          }
+                        }
+                      },
+                      "Match_machine": {
+                        "type": "Query",
+                        "inputs": {
+                          "from": "@body('Find_machine')?['value']",
+                          "where": "@equals(toLower(first(split(coalesce(item()?['computerDnsName'], ''), '.'))), outputs('Host_name'))"
+                        },
+                        "runAfter": {
+                          "Find_machine": [
+                            "Succeeded"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Hosts": [
+                  "Succeeded"
+                ]
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              }
+            },
+            "Comment_incident": {
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "method": "post",
+                "path": "/Incidents/Comment",
+                "body": {
+                  "incidentArmId": "@triggerBody()?['object']?['id']",
+                  "message": "<p><b>🖥️ SOAR-Isolate-Device</b></p><p>@{if(empty(variables('ActionLog')), 'No host entities on this incident, nothing to isolate.', join(variables('ActionLog'), '<br>'))}</p>"
+                }
+              },
+              "runAfter": {
+                "For_each_host": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped",
+                  "TimedOut"
+                ]
+              }
+            },
+            "Update_tags": {
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "method": "put",
+                "path": "/Incidents",
+                "body": {
+                  "incidentArmId": "@triggerBody()?['object']?['id']",
+                  "tagsToAdd": {
+                    "TagsToAdd": [
+                      {
+                        "Tag": "@{if(and(contains(join(variables('ActionLog'), ' '), '✅'), not(contains(join(variables('ActionLog'), ' '), '❌')), not(contains(join(variables('ActionLog'), ' '), '⚠️'))), 'Isolated-by-SOAR', 'Isolation-Needs-Review')}"
+                      }
+                    ]
+                  },
+                  "tagsToRemove": {
+                    "TagsToRemove": [
+                      {
+                        "Tag": "Isolate-Device"
+                      }
+                    ]
+                  }
+                }
+              },
+              "runAfter": {
+                "Comment_incident": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              }
+            },
+            "Comment_watchlist_failure": {
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "method": "post",
+                "path": "/Incidents/Comment",
+                "body": {
+                  "incidentArmId": "@triggerBody()?['object']?['id']",
+                  "message": "<p><b>🖥️ SOAR-Isolate-Device</b>: ❌ could not read the ProtectedAssets watchlist, so nothing was isolated. Check the playbook's Microsoft Sentinel Responder role.</p>"
+                }
+              },
+              "runAfter": {
+                "Get_ProtectedAssets": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              }
+            }
+          },
+          "outputs": {}
+        },
+        "parameters": {
+          "$connections": {
+            "value": {
+              "azuresentinel": {
+                "connectionId": "[resourceId('Microsoft.Web/connections', variables('SentinelConnectionName'))]",
+                "connectionName": "[variables('SentinelConnectionName')]",
+                "id": "[subscriptionResourceId('Microsoft.Web/locations/managedApis', resourceGroup().location, 'azuresentinel')]",
+                "connectionProperties": {
+                  "authentication": {
+                    "type": "ManagedServiceIdentity"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "PlaybookPrincipalId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Logic/workflows', parameters('PlaybookName')), '2019-05-01', 'full').identity.principalId]"
+    }
+  }
+}

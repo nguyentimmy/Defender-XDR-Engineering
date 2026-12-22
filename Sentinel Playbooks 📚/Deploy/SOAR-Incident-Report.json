@@ -1,0 +1,407 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "title": "Incident Mini-Report",
+    "description": "Comments a mini-report on the incident: summary, alerts, IOCs to check (external IPs, file hashes, URLs and domains, each with reputation links to VirusTotal, AbuseIPDB, urlscan and others) and entities (hosts, accounts, processes, files, internal IPs). No API keys; read and comment only."
+  },
+  "parameters": {
+    "workspace": {
+      "type": "String",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Not used by this playbook. Leave empty; it's here so Sentinel Repositories can pass it."
+      }
+    },
+    "PlaybookName": {
+      "type": "String",
+      "defaultValue": "SOAR-Incident-Report"
+    }
+  },
+  "variables": {
+    "SentinelConnectionName": "[concat('azuresentinel-', parameters('PlaybookName'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Web/connections",
+      "apiVersion": "2016-06-01",
+      "name": "[variables('SentinelConnectionName')]",
+      "location": "[resourceGroup().location]",
+      "kind": "V1",
+      "properties": {
+        "displayName": "[variables('SentinelConnectionName')]",
+        "customParameterValues": {},
+        "parameterValueType": "Alternative",
+        "api": {
+          "id": "[subscriptionResourceId('Microsoft.Web/locations/managedApis', resourceGroup().location, 'azuresentinel')]"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2019-05-01",
+      "name": "[parameters('PlaybookName')]",
+      "location": "[resourceGroup().location]",
+      "tags": {
+        "hidden-SentinelTemplateName": "SOAR-Incident-Report",
+        "Purpose": "Incident mini-report"
+      },
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/connections', variables('SentinelConnectionName'))]"
+      ],
+      "properties": {
+        "state": "Enabled",
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "$connections": {
+              "defaultValue": {},
+              "type": "Object"
+            }
+          },
+          "triggers": {
+            "Microsoft_Sentinel_incident": {
+              "type": "ApiConnectionWebhook",
+              "inputs": {
+                "body": {
+                  "callback_url": "@{listCallbackUrl()}"
+                },
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "path": "/incident-creation"
+              }
+            }
+          },
+          "actions": {
+            "Hosts": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'Host')"
+              },
+              "runAfter": {}
+            },
+            "Accounts": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'Account')"
+              },
+              "runAfter": {
+                "Hosts": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Processes": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'Process')"
+              },
+              "runAfter": {
+                "Accounts": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Files": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'File')"
+              },
+              "runAfter": {
+                "Processes": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Domains": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'DnsResolution')"
+              },
+              "runAfter": {
+                "Files": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Hashes": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'FileHash')"
+              },
+              "runAfter": {
+                "Domains": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "URLs": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'Url')"
+              },
+              "runAfter": {
+                "Hashes": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "External_IPs": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@and(equals(item()?['kind'], 'Ip'), not(or(startsWith(item()?['properties']?['address'], '10.'), startsWith(item()?['properties']?['address'], '192.168.'), startsWith(item()?['properties']?['address'], '127.'), startsWith(item()?['properties']?['address'], '169.254.'), contains(item()?['properties']?['address'], ':'), equals(item()?['properties']?['address'], '0.0.0.0'), startsWith(item()?['properties']?['address'], '172.16.'), startsWith(item()?['properties']?['address'], '172.17.'), startsWith(item()?['properties']?['address'], '172.18.'), startsWith(item()?['properties']?['address'], '172.19.'), startsWith(item()?['properties']?['address'], '172.20.'), startsWith(item()?['properties']?['address'], '172.21.'), startsWith(item()?['properties']?['address'], '172.22.'), startsWith(item()?['properties']?['address'], '172.23.'), startsWith(item()?['properties']?['address'], '172.24.'), startsWith(item()?['properties']?['address'], '172.25.'), startsWith(item()?['properties']?['address'], '172.26.'), startsWith(item()?['properties']?['address'], '172.27.'), startsWith(item()?['properties']?['address'], '172.28.'), startsWith(item()?['properties']?['address'], '172.29.'), startsWith(item()?['properties']?['address'], '172.30.'), startsWith(item()?['properties']?['address'], '172.31.'))))"
+              },
+              "runAfter": {
+                "URLs": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Internal_IPs": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@and(equals(item()?['kind'], 'Ip'), or(startsWith(item()?['properties']?['address'], '10.'), startsWith(item()?['properties']?['address'], '192.168.'), startsWith(item()?['properties']?['address'], '127.'), startsWith(item()?['properties']?['address'], '169.254.'), contains(item()?['properties']?['address'], ':'), equals(item()?['properties']?['address'], '0.0.0.0'), startsWith(item()?['properties']?['address'], '172.16.'), startsWith(item()?['properties']?['address'], '172.17.'), startsWith(item()?['properties']?['address'], '172.18.'), startsWith(item()?['properties']?['address'], '172.19.'), startsWith(item()?['properties']?['address'], '172.20.'), startsWith(item()?['properties']?['address'], '172.21.'), startsWith(item()?['properties']?['address'], '172.22.'), startsWith(item()?['properties']?['address'], '172.23.'), startsWith(item()?['properties']?['address'], '172.24.'), startsWith(item()?['properties']?['address'], '172.25.'), startsWith(item()?['properties']?['address'], '172.26.'), startsWith(item()?['properties']?['address'], '172.27.'), startsWith(item()?['properties']?['address'], '172.28.'), startsWith(item()?['properties']?['address'], '172.29.'), startsWith(item()?['properties']?['address'], '172.30.'), startsWith(item()?['properties']?['address'], '172.31.')))"
+              },
+              "runAfter": {
+                "External_IPs": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "IP_lines": {
+              "type": "Select",
+              "inputs": {
+                "from": "@take(body('External_IPs'), 15)",
+                "select": "@{concat('🌍 <b>', item()?['properties']?['address'], '</b> · <a href=\"https://www.abuseipdb.com/check/', item()?['properties']?['address'], '\">AbuseIPDB</a> · <a href=\"https://www.virustotal.com/gui/ip-address/', item()?['properties']?['address'], '\">VirusTotal</a> · <a href=\"https://urlscan.io/search/#page.ip:%22', item()?['properties']?['address'], '%22\">urlscan</a> · <a href=\"https://www.shodan.io/host/', item()?['properties']?['address'], '\">Shodan</a>')}"
+              },
+              "runAfter": {
+                "Internal_IPs": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Hash_lines": {
+              "type": "Select",
+              "inputs": {
+                "from": "@take(body('Hashes'), 10)",
+                "select": "@{concat('#️⃣ <b>', item()?['properties']?['hashValue'], '</b> (', coalesce(item()?['properties']?['algorithm'], 'hash'), ') · <a href=\"https://www.virustotal.com/gui/file/', item()?['properties']?['hashValue'], '\">VirusTotal</a> · <a href=\"https://www.hybrid-analysis.com/search?query=', item()?['properties']?['hashValue'], '\">Hybrid Analysis</a> · <a href=\"https://bazaar.abuse.ch/browse.php?search=sha256%3A', item()?['properties']?['hashValue'], '\">MalwareBazaar</a>')}"
+              },
+              "runAfter": {
+                "IP_lines": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "URL_lines": {
+              "type": "Select",
+              "inputs": {
+                "from": "@take(body('URLs'), 10)",
+                "select": "@{concat('🔗 <b>', replace(replace(item()?['properties']?['url'], 'http', 'hxxp'), '.', '[.]'), '</b> · <a href=\"https://www.virustotal.com/gui/search/', encodeUriComponent(item()?['properties']?['url']), '\">VirusTotal</a> · <a href=\"https://urlscan.io/search/#page.url:%22', encodeUriComponent(item()?['properties']?['url']), '%22\">urlscan</a>')}"
+              },
+              "runAfter": {
+                "Hash_lines": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Domain_lines": {
+              "type": "Select",
+              "inputs": {
+                "from": "@take(body('Domains'), 10)",
+                "select": "@{concat('🌐 <b>', replace(coalesce(item()?['properties']?['domainName'], item()?['properties']?['friendlyName'], ''), '.', '[.]'), '</b> · <a href=\"https://www.virustotal.com/gui/domain/', coalesce(item()?['properties']?['domainName'], item()?['properties']?['friendlyName'], ''), '\">VirusTotal</a> · <a href=\"https://urlscan.io/search/#page.domain:', coalesce(item()?['properties']?['domainName'], item()?['properties']?['friendlyName'], ''), '\">urlscan</a> · <a href=\"https://who.is/whois/', coalesce(item()?['properties']?['domainName'], item()?['properties']?['friendlyName'], ''), '\">WHOIS</a>')}"
+              },
+              "runAfter": {
+                "URL_lines": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Host_lines": {
+              "type": "Select",
+              "inputs": {
+                "from": "@take(body('Hosts'), 10)",
+                "select": "@{concat('🖥️ ', coalesce(item()?['properties']?['hostName'], item()?['properties']?['friendlyName'], '?'), if(empty(item()?['properties']?['osFamily']), '', concat(' (', string(item()?['properties']?['osFamily']), ')')))}"
+              },
+              "runAfter": {
+                "Domain_lines": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Account_lines": {
+              "type": "Select",
+              "inputs": {
+                "from": "@take(body('Accounts'), 10)",
+                "select": "@{concat('👤 ', if(empty(item()?['properties']?['upnSuffix']), coalesce(item()?['properties']?['accountName'], item()?['properties']?['friendlyName'], '?'), concat(item()?['properties']?['accountName'], '@', item()?['properties']?['upnSuffix'])), if(empty(item()?['properties']?['aadUserId']), '', concat(' · <a href=\"https://portal.azure.com/#view/Microsoft_AAD_UsersAndTenants/UserProfileMenuBlade/~/overview/userId/', item()?['properties']?['aadUserId'], '\">Entra</a>')))}"
+              },
+              "runAfter": {
+                "Host_lines": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Process_lines": {
+              "type": "Select",
+              "inputs": {
+                "from": "@take(body('Processes'), 8)",
+                "select": "@{concat('⚙️ <code>', substring(concat(coalesce(item()?['properties']?['commandLine'], item()?['properties']?['friendlyName'], '?'), '                                                                                                                                                      '), 0, 150), '</code>')}"
+              },
+              "runAfter": {
+                "Account_lines": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "File_lines": {
+              "type": "Select",
+              "inputs": {
+                "from": "@take(body('Files'), 8)",
+                "select": "@{concat('📄 ', coalesce(item()?['properties']?['fileName'], item()?['properties']?['friendlyName'], '?'), if(empty(item()?['properties']?['directory']), '', concat(' in ', item()?['properties']?['directory'])))}"
+              },
+              "runAfter": {
+                "Process_lines": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Internal_IP_list": {
+              "type": "Select",
+              "inputs": {
+                "from": "@take(body('Internal_IPs'), 20)",
+                "select": "@{item()?['properties']?['address']}"
+              },
+              "runAfter": {
+                "File_lines": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Alert_names": {
+              "type": "Select",
+              "inputs": {
+                "from": "@coalesce(triggerBody()?['object']?['properties']?['Alerts'], json('[]'))",
+                "select": "@{item()?['properties']?['alertDisplayName']}"
+              },
+              "runAfter": {
+                "Internal_IP_list": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Products": {
+              "type": "Select",
+              "inputs": {
+                "from": "@coalesce(triggerBody()?['object']?['properties']?['Alerts'], json('[]'))",
+                "select": "@{coalesce(item()?['properties']?['productName'], item()?['properties']?['productComponentName'], '')}"
+              },
+              "runAfter": {
+                "Alert_names": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Distinct": {
+              "type": "Compose",
+              "inputs": {
+                "alerts": "@union(body('Alert_names'), body('Alert_names'))",
+                "products": "@union(body('Products'), body('Products'))"
+              },
+              "runAfter": {
+                "Products": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Comment_incident": {
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "method": "post",
+                "path": "/Incidents/Comment",
+                "body": {
+                  "incidentArmId": "@triggerBody()?['object']?['id']",
+                  "message": "<p><b>📑 SOAR Incident Report</b> · #@{triggerBody()?['object']?['properties']?['incidentNumber']} · <a href=\"@{triggerBody()?['object']?['properties']?['incidentUrl']}\">open incident</a></p><p><b>📋 Summary</b><br><b>Title:</b> @{triggerBody()?['object']?['properties']?['title']}<br><b>Severity:</b> @{triggerBody()?['object']?['properties']?['severity']} · <b>Status:</b> @{triggerBody()?['object']?['properties']?['status']} · <b>Owner:</b> @{coalesce(triggerBody()?['object']?['properties']?['owner']?['assignedTo'], 'Unassigned')}<br><b>Created:</b> @{triggerBody()?['object']?['properties']?['createdTimeUtc']}<br><b>Products:</b> @{join(outputs('Distinct')?['products'], ', ')}<br><b>Tactics:</b> @{if(empty(triggerBody()?['object']?['properties']?['additionalData']?['tactics']), 'None', join(triggerBody()?['object']?['properties']?['additionalData']?['tactics'], ', '))}<br><b>Alerts:</b> @{length(body('Alert_names'))} (@{length(outputs('Distinct')?['alerts'])} distinct) · <b>IOCs to check:</b> @{add(add(add(length(body('External_IPs')), length(body('Hashes'))), length(body('URLs'))), length(body('Domains')))}</p><p><b>🚨 Alerts</b><br>@{if(empty(outputs('Distinct')?['alerts']), '<i>None</i>', join(take(outputs('Distinct')?['alerts'], 10), '<br>'))}@{if(greater(length(outputs('Distinct')?['alerts']), 10), concat('<br><i>…and ', string(sub(length(outputs('Distinct')?['alerts']), 10)), ' more</i>'), '')}</p><p><b>🔍 IOCs to check</b></p><p><b>🌍 External IPs (@{length(body('External_IPs'))})</b><br>@{if(empty(body('IP_lines')), '<i>None</i>', join(body('IP_lines'), '<br>'))}@{if(greater(length(body('External_IPs')), 15), concat('<br><i>…and ', string(sub(length(body('External_IPs')), 15)), ' more</i>'), '')}</p><p><b>#️⃣ File hashes (@{length(body('Hashes'))})</b><br>@{if(empty(body('Hash_lines')), '<i>None</i>', join(body('Hash_lines'), '<br>'))}@{if(greater(length(body('Hashes')), 10), concat('<br><i>…and ', string(sub(length(body('Hashes')), 10)), ' more</i>'), '')}</p><p><b>🔗 URLs (@{length(body('URLs'))})</b><br>@{if(empty(body('URL_lines')), '<i>None</i>', join(body('URL_lines'), '<br>'))}@{if(greater(length(body('URLs')), 10), concat('<br><i>…and ', string(sub(length(body('URLs')), 10)), ' more</i>'), '')}</p><p><b>🌐 Domains (@{length(body('Domains'))})</b><br>@{if(empty(body('Domain_lines')), '<i>None</i>', join(body('Domain_lines'), '<br>'))}@{if(greater(length(body('Domains')), 10), concat('<br><i>…and ', string(sub(length(body('Domains')), 10)), ' more</i>'), '')}</p><p><b>🧩 Entities</b></p><p><b>🖥️ Hosts (@{length(body('Hosts'))})</b><br>@{if(empty(body('Host_lines')), '<i>None</i>', join(body('Host_lines'), '<br>'))}@{if(greater(length(body('Hosts')), 10), concat('<br><i>…and ', string(sub(length(body('Hosts')), 10)), ' more</i>'), '')}</p><p><b>👤 Accounts (@{length(body('Accounts'))})</b><br>@{if(empty(body('Account_lines')), '<i>None</i>', join(body('Account_lines'), '<br>'))}@{if(greater(length(body('Accounts')), 10), concat('<br><i>…and ', string(sub(length(body('Accounts')), 10)), ' more</i>'), '')}</p><p><b>⚙️ Processes (@{length(body('Processes'))})</b><br>@{if(empty(body('Process_lines')), '<i>None</i>', join(body('Process_lines'), '<br>'))}@{if(greater(length(body('Processes')), 8), concat('<br><i>…and ', string(sub(length(body('Processes')), 8)), ' more</i>'), '')}</p><p><b>📄 Files (@{length(body('Files'))})</b><br>@{if(empty(body('File_lines')), '<i>None</i>', join(body('File_lines'), '<br>'))}@{if(greater(length(body('Files')), 8), concat('<br><i>…and ', string(sub(length(body('Files')), 8)), ' more</i>'), '')}</p><p><b>🏠 Internal IPs (@{length(body('Internal_IPs'))})</b><br>@{if(empty(body('Internal_IP_list')), '<i>None</i>', join(body('Internal_IP_list'), ', '))}</p><p><i>URLs and domains are defanged. Links open reputation lookups; nothing is submitted automatically.</i></p>"
+                }
+              },
+              "runAfter": {
+                "Distinct": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Tag_incident": {
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "method": "put",
+                "path": "/Incidents",
+                "body": {
+                  "incidentArmId": "@triggerBody()?['object']?['id']",
+                  "tagsToAdd": {
+                    "TagsToAdd": [
+                      {
+                        "Tag": "SOAR-Report"
+                      }
+                    ]
+                  }
+                }
+              },
+              "runAfter": {
+                "Comment_incident": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "outputs": {}
+        },
+        "parameters": {
+          "$connections": {
+            "value": {
+              "azuresentinel": {
+                "connectionId": "[resourceId('Microsoft.Web/connections', variables('SentinelConnectionName'))]",
+                "connectionName": "[variables('SentinelConnectionName')]",
+                "id": "[subscriptionResourceId('Microsoft.Web/locations/managedApis', resourceGroup().location, 'azuresentinel')]",
+                "connectionProperties": {
+                  "authentication": {
+                    "type": "ManagedServiceIdentity"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "PlaybookPrincipalId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Logic/workflows', parameters('PlaybookName')), '2019-05-01', 'full').identity.principalId]"
+    }
+  }
+}

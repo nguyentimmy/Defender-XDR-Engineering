@@ -1,0 +1,902 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "title": "Honeytoken Isolation",
+    "description": "Contains any device, account or IP that touches a honeytoken: collects an investigation package and isolates the source device, revokes sessions and disables real users seen on it, blocks external source IPs in Defender for 72 hours, and comments every action on the incident. Anything in the ProtectedAssets watchlist is never contained automatically."
+  },
+  "parameters": {
+    "workspace": {
+      "type": "String",
+      "metadata": {
+        "description": "Name of the Sentinel Log Analytics workspace. It must be in the resource group you deploy to."
+      }
+    },
+    "PlaybookName": {
+      "type": "String",
+      "defaultValue": "SOAR-Honeytoken-Isolate"
+    }
+  },
+  "variables": {
+    "SentinelConnectionName": "[concat('azuresentinel-', parameters('PlaybookName'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Web/connections",
+      "apiVersion": "2016-06-01",
+      "name": "[variables('SentinelConnectionName')]",
+      "location": "[resourceGroup().location]",
+      "kind": "V1",
+      "properties": {
+        "displayName": "[variables('SentinelConnectionName')]",
+        "customParameterValues": {},
+        "parameterValueType": "Alternative",
+        "api": {
+          "id": "[subscriptionResourceId('Microsoft.Web/locations/managedApis', resourceGroup().location, 'azuresentinel')]"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2019-05-01",
+      "name": "[parameters('PlaybookName')]",
+      "location": "[resourceGroup().location]",
+      "tags": {
+        "hidden-SentinelTemplateName": "SOAR-Honeytoken-Isolate",
+        "Purpose": "Honeytoken containment"
+      },
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/connections', variables('SentinelConnectionName'))]"
+      ],
+      "properties": {
+        "state": "Enabled",
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "$connections": {
+              "defaultValue": {},
+              "type": "Object"
+            }
+          },
+          "triggers": {
+            "Microsoft_Sentinel_incident": {
+              "type": "ApiConnectionWebhook",
+              "inputs": {
+                "body": {
+                  "callback_url": "@{listCallbackUrl()}"
+                },
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "path": "/incident-creation"
+              }
+            }
+          },
+          "actions": {
+            "Init_ActionLog": {
+              "type": "InitializeVariable",
+              "inputs": {
+                "variables": [
+                  {
+                    "name": "ActionLog",
+                    "type": "array",
+                    "value": []
+                  }
+                ]
+              },
+              "runAfter": {}
+            },
+            "Tag_incident": {
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "method": "put",
+                "path": "/Incidents",
+                "body": {
+                  "incidentArmId": "@triggerBody()?['object']?['id']",
+                  "severity": "High",
+                  "tagsToAdd": {
+                    "TagsToAdd": [
+                      {
+                        "Tag": "Honeytoken"
+                      },
+                      {
+                        "Tag": "SOAR"
+                      }
+                    ]
+                  }
+                }
+              },
+              "runAfter": {
+                "Init_ActionLog": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Get_Honeytokens": {
+              "type": "Http",
+              "inputs": {
+                "method": "GET",
+                "uri": "[concat('https://management.azure.com', resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), '/providers/Microsoft.SecurityInsights/watchlists/Honeytokens/watchlistItems?api-version=2023-02-01')]",
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "audience": "https://management.azure.com/"
+                }
+              },
+              "runAfter": {
+                "Tag_incident": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              }
+            },
+            "Get_ProtectedAssets": {
+              "type": "Http",
+              "inputs": {
+                "method": "GET",
+                "uri": "[concat('https://management.azure.com', resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), '/providers/Microsoft.SecurityInsights/watchlists/ProtectedAssets/watchlistItems?api-version=2023-02-01')]",
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "audience": "https://management.azure.com/"
+                }
+              },
+              "runAfter": {
+                "Get_Honeytokens": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Honeytoken_values": {
+              "type": "Select",
+              "inputs": {
+                "from": "@body('Get_Honeytokens')?['value']",
+                "select": "@toLower(string(item()?['properties']?['itemsKeyValue']?['Value']))"
+              },
+              "runAfter": {
+                "Get_ProtectedAssets": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Protected_values": {
+              "type": "Select",
+              "inputs": {
+                "from": "@body('Get_ProtectedAssets')?['value']",
+                "select": "@toLower(string(item()?['properties']?['itemsKeyValue']?['Value']))"
+              },
+              "runAfter": {
+                "Honeytoken_values": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Hosts": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'Host')"
+              },
+              "runAfter": {
+                "Protected_values": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Accounts": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'Account')"
+              },
+              "runAfter": {
+                "Hosts": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "IPs": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'Ip')"
+              },
+              "runAfter": {
+                "Accounts": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "For_each_host": {
+              "type": "Foreach",
+              "foreach": "@body('Hosts')",
+              "actions": {
+                "Host_name": {
+                  "type": "Compose",
+                  "inputs": "@toLower(first(split(coalesce(items('For_each_host')?['properties']?['hostName'], items('For_each_host')?['properties']?['friendlyName'], ''), '.')))",
+                  "runAfter": {}
+                },
+                "Skip_decoy_or_empty": {
+                  "type": "If",
+                  "expression": {
+                    "or": [
+                      {
+                        "equals": [
+                          "@outputs('Host_name')",
+                          ""
+                        ]
+                      },
+                      {
+                        "contains": [
+                          "@body('Honeytoken_values')",
+                          "@outputs('Host_name')"
+                        ]
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Log_host_skipped": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "ActionLog",
+                        "value": "Skipped host @{outputs('Host_name')} (empty or a decoy)"
+                      },
+                      "runAfter": {}
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Is_protected_host": {
+                        "type": "If",
+                        "expression": {
+                          "and": [
+                            {
+                              "contains": [
+                                "@body('Protected_values')",
+                                "@outputs('Host_name')"
+                              ]
+                            }
+                          ]
+                        },
+                        "actions": {
+                          "Log_host_protected": {
+                            "type": "AppendToArrayVariable",
+                            "inputs": {
+                              "name": "ActionLog",
+                              "value": "⚠️ @{outputs('Host_name')} is in ProtectedAssets: NOT isolated. Review and isolate manually if needed."
+                            },
+                            "runAfter": {}
+                          }
+                        },
+                        "else": {
+                          "actions": {
+                            "Find_machine": {
+                              "type": "Http",
+                              "inputs": {
+                                "method": "GET",
+                                "uri": "https://api.securitycenter.microsoft.com/api/machines?$filter=startswith(computerDnsName,'@{outputs('Host_name')}')",
+                                "authentication": {
+                                  "type": "ManagedServiceIdentity",
+                                  "audience": "https://api.securitycenter.microsoft.com"
+                                }
+                              },
+                              "runAfter": {}
+                            },
+                            "Machine_found": {
+                              "type": "If",
+                              "expression": {
+                                "and": [
+                                  {
+                                    "greater": [
+                                      "@length(body('Match_machine'))",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              "runAfter": {
+                                "Match_machine": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "actions": {
+                                "Collect_investigation_package": {
+                                  "type": "Http",
+                                  "inputs": {
+                                    "method": "POST",
+                                    "uri": "https://api.securitycenter.microsoft.com/api/machines/@{last(sort(body('Match_machine'), 'lastSeen'))?['id']}/collectInvestigationPackage",
+                                    "authentication": {
+                                      "type": "ManagedServiceIdentity",
+                                      "audience": "https://api.securitycenter.microsoft.com"
+                                    },
+                                    "body": {
+                                      "Comment": "Honeytoken incident @{triggerBody()?['object']?['properties']?['incidentNumber']}"
+                                    }
+                                  },
+                                  "runAfter": {}
+                                },
+                                "Isolate_device": {
+                                  "type": "Http",
+                                  "inputs": {
+                                    "method": "POST",
+                                    "uri": "https://api.securitycenter.microsoft.com/api/machines/@{last(sort(body('Match_machine'), 'lastSeen'))?['id']}/isolate",
+                                    "authentication": {
+                                      "type": "ManagedServiceIdentity",
+                                      "audience": "https://api.securitycenter.microsoft.com"
+                                    },
+                                    "body": {
+                                      "Comment": "Honeytoken incident @{triggerBody()?['object']?['properties']?['incidentNumber']}",
+                                      "IsolationType": "Full"
+                                    }
+                                  },
+                                  "runAfter": {
+                                    "Collect_investigation_package": [
+                                      "Succeeded",
+                                      "Failed"
+                                    ]
+                                  }
+                                },
+                                "Log_isolated": {
+                                  "type": "AppendToArrayVariable",
+                                  "inputs": {
+                                    "name": "ActionLog",
+                                    "value": "✅ @{outputs('Host_name')}: investigation package requested and device isolated"
+                                  },
+                                  "runAfter": {
+                                    "Isolate_device": [
+                                      "Succeeded"
+                                    ]
+                                  }
+                                },
+                                "Log_isolate_failed": {
+                                  "type": "AppendToArrayVariable",
+                                  "inputs": {
+                                    "name": "ActionLog",
+                                    "value": "❌ @{outputs('Host_name')}: isolation FAILED (@{body('Isolate_device')?['error']?['message']}). Isolate manually."
+                                  },
+                                  "runAfter": {
+                                    "Isolate_device": [
+                                      "Failed",
+                                      "TimedOut"
+                                    ]
+                                  }
+                                }
+                              },
+                              "else": {
+                                "actions": {
+                                  "Log_no_machine": {
+                                    "type": "AppendToArrayVariable",
+                                    "inputs": {
+                                      "name": "ActionLog",
+                                      "value": "⚠️ @{outputs('Host_name')}: not found in Defender, could not isolate"
+                                    },
+                                    "runAfter": {}
+                                  }
+                                }
+                              }
+                            },
+                            "Log_lookup_failed": {
+                              "type": "AppendToArrayVariable",
+                              "inputs": {
+                                "name": "ActionLog",
+                                "value": "❌ @{outputs('Host_name')}: Defender lookup failed. Check the playbook's Machine.Read.All permission."
+                              },
+                              "runAfter": {
+                                "Find_machine": [
+                                  "Failed",
+                                  "TimedOut"
+                                ]
+                              }
+                            },
+                            "Match_machine": {
+                              "type": "Query",
+                              "inputs": {
+                                "from": "@body('Find_machine')?['value']",
+                                "where": "@equals(toLower(first(split(coalesce(item()?['computerDnsName'], ''), '.'))), outputs('Host_name'))"
+                              },
+                              "runAfter": {
+                                "Find_machine": [
+                                  "Succeeded"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "runAfter": {}
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Host_name": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "runAfter": {
+                "IPs": [
+                  "Succeeded"
+                ]
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              }
+            },
+            "For_each_account": {
+              "type": "Foreach",
+              "foreach": "@body('Accounts')",
+              "actions": {
+                "UPN": {
+                  "type": "Compose",
+                  "inputs": "@toLower(if(empty(items('For_each_account')?['properties']?['upnSuffix']), coalesce(items('For_each_account')?['properties']?['accountName'], items('For_each_account')?['properties']?['friendlyName'], ''), concat(items('For_each_account')?['properties']?['accountName'], '@', items('For_each_account')?['properties']?['upnSuffix'])))",
+                  "runAfter": {}
+                },
+                "Real_user": {
+                  "type": "If",
+                  "expression": {
+                    "and": [
+                      {
+                        "contains": [
+                          "@outputs('UPN')",
+                          "@"
+                        ]
+                      },
+                      {
+                        "not": {
+                          "contains": [
+                            "@body('Honeytoken_values')",
+                            "@outputs('UPN')"
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "runAfter": {
+                    "UPN": [
+                      "Succeeded"
+                    ]
+                  },
+                  "actions": {
+                    "Revoke_sessions": {
+                      "type": "Http",
+                      "inputs": {
+                        "method": "POST",
+                        "uri": "https://graph.microsoft.com/v1.0/users/@{outputs('UPN')}/revokeSignInSessions",
+                        "authentication": {
+                          "type": "ManagedServiceIdentity",
+                          "audience": "https://graph.microsoft.com"
+                        }
+                      },
+                      "runAfter": {}
+                    },
+                    "Log_revoked": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "ActionLog",
+                        "value": "✅ @{outputs('UPN')}: sessions revoked"
+                      },
+                      "runAfter": {
+                        "Revoke_sessions": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Log_revoke_failed": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "ActionLog",
+                        "value": "❌ @{outputs('UPN')}: revoke sessions FAILED"
+                      },
+                      "runAfter": {
+                        "Revoke_sessions": [
+                          "Failed",
+                          "TimedOut"
+                        ]
+                      }
+                    },
+                    "Is_protected_user": {
+                      "type": "If",
+                      "expression": {
+                        "and": [
+                          {
+                            "contains": [
+                              "@body('Protected_values')",
+                              "@outputs('UPN')"
+                            ]
+                          }
+                        ]
+                      },
+                      "runAfter": {
+                        "Revoke_sessions": [
+                          "Succeeded",
+                          "Failed",
+                          "TimedOut"
+                        ]
+                      },
+                      "actions": {
+                        "Log_user_protected": {
+                          "type": "AppendToArrayVariable",
+                          "inputs": {
+                            "name": "ActionLog",
+                            "value": "⚠️ @{outputs('UPN')} is in ProtectedAssets: NOT disabled. Review manually."
+                          },
+                          "runAfter": {}
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Disable_user": {
+                            "type": "Http",
+                            "inputs": {
+                              "method": "PATCH",
+                              "uri": "https://graph.microsoft.com/v1.0/users/@{outputs('UPN')}",
+                              "authentication": {
+                                "type": "ManagedServiceIdentity",
+                                "audience": "https://graph.microsoft.com"
+                              },
+                              "body": {
+                                "accountEnabled": false
+                              }
+                            },
+                            "runAfter": {}
+                          },
+                          "Log_disabled": {
+                            "type": "AppendToArrayVariable",
+                            "inputs": {
+                              "name": "ActionLog",
+                              "value": "✅ @{outputs('UPN')}: account disabled"
+                            },
+                            "runAfter": {
+                              "Disable_user": [
+                                "Succeeded"
+                              ]
+                            }
+                          },
+                          "Log_disable_failed": {
+                            "type": "AppendToArrayVariable",
+                            "inputs": {
+                              "name": "ActionLog",
+                              "value": "❌ @{outputs('UPN')}: disable FAILED (privileged accounts need extra roles). Disable manually."
+                            },
+                            "runAfter": {
+                              "Disable_user": [
+                                "Failed",
+                                "TimedOut"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Log_user_skipped": {
+                        "type": "AppendToArrayVariable",
+                        "inputs": {
+                          "name": "ActionLog",
+                          "value": "Skipped account @{outputs('UPN')} (decoy or not a UPN)"
+                        },
+                        "runAfter": {}
+                      }
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "For_each_host": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              }
+            },
+            "For_each_ip": {
+              "type": "Foreach",
+              "foreach": "@body('IPs')",
+              "actions": {
+                "Skip_private_or_protected": {
+                  "type": "If",
+                  "expression": {
+                    "or": [
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "10."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "192.168."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "127."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "169.254."
+                        ]
+                      },
+                      {
+                        "contains": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          ":"
+                        ]
+                      },
+                      {
+                        "contains": [
+                          "@body('Protected_values')",
+                          "@items('For_each_ip')?['properties']?['address']"
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.16."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.17."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.18."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.19."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.20."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.21."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.22."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.23."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.24."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.25."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.26."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.27."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.28."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.29."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.30."
+                        ]
+                      },
+                      {
+                        "startsWith": [
+                          "@items('For_each_ip')?['properties']?['address']",
+                          "172.31."
+                        ]
+                      }
+                    ]
+                  },
+                  "runAfter": {},
+                  "actions": {
+                    "Log_ip_skipped": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "ActionLog",
+                        "value": "Skipped IP @{items('For_each_ip')?['properties']?['address']} (internal, IPv6 or protected)"
+                      },
+                      "runAfter": {}
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Block_IP_in_Defender": {
+                        "type": "Http",
+                        "inputs": {
+                          "method": "POST",
+                          "uri": "https://api.securitycenter.microsoft.com/api/indicators",
+                          "authentication": {
+                            "type": "ManagedServiceIdentity",
+                            "audience": "https://api.securitycenter.microsoft.com"
+                          },
+                          "body": {
+                            "indicatorValue": "@{items('For_each_ip')?['properties']?['address']}",
+                            "indicatorType": "IpAddress",
+                            "action": "Block",
+                            "severity": "High",
+                            "title": "Honeytoken source @{items('For_each_ip')?['properties']?['address']}",
+                            "description": "Sentinel incident @{triggerBody()?['object']?['properties']?['incidentNumber']}",
+                            "expirationTime": "@{addHours(utcNow(), 72)}",
+                            "generateAlert": true
+                          }
+                        },
+                        "runAfter": {}
+                      },
+                      "Log_ip_blocked": {
+                        "type": "AppendToArrayVariable",
+                        "inputs": {
+                          "name": "ActionLog",
+                          "value": "✅ @{items('For_each_ip')?['properties']?['address']}: blocked in Defender for 72 hours"
+                        },
+                        "runAfter": {
+                          "Block_IP_in_Defender": [
+                            "Succeeded"
+                          ]
+                        }
+                      },
+                      "Log_ip_failed": {
+                        "type": "AppendToArrayVariable",
+                        "inputs": {
+                          "name": "ActionLog",
+                          "value": "❌ @{items('For_each_ip')?['properties']?['address']}: Defender block FAILED"
+                        },
+                        "runAfter": {
+                          "Block_IP_in_Defender": [
+                            "Failed",
+                            "TimedOut"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "For_each_account": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              }
+            },
+            "Comment_incident": {
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "method": "post",
+                "path": "/Incidents/Comment",
+                "body": {
+                  "incidentArmId": "@triggerBody()?['object']?['id']",
+                  "message": "<p><b>🍯 SOAR-Honeytoken-Isolate</b></p><p>@{join(variables('ActionLog'), '<br>')}</p><p>Incident left Active for investigation.</p>"
+                }
+              },
+              "runAfter": {
+                "For_each_ip": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped",
+                  "TimedOut"
+                ]
+              }
+            },
+            "Comment_watchlist_failure": {
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "method": "post",
+                "path": "/Incidents/Comment",
+                "body": {
+                  "incidentArmId": "@triggerBody()?['object']?['id']",
+                  "message": "<p><b>🍯 SOAR-Honeytoken-Isolate</b>: ❌ could not read the Honeytokens or ProtectedAssets watchlist, so NO containment ran. Check the playbook's Microsoft Sentinel Responder role, then contain manually.</p>"
+                }
+              },
+              "runAfter": {
+                "Get_ProtectedAssets": [
+                  "Failed",
+                  "TimedOut",
+                  "Skipped"
+                ]
+              }
+            }
+          },
+          "outputs": {}
+        },
+        "parameters": {
+          "$connections": {
+            "value": {
+              "azuresentinel": {
+                "connectionId": "[resourceId('Microsoft.Web/connections', variables('SentinelConnectionName'))]",
+                "connectionName": "[variables('SentinelConnectionName')]",
+                "id": "[subscriptionResourceId('Microsoft.Web/locations/managedApis', resourceGroup().location, 'azuresentinel')]",
+                "connectionProperties": {
+                  "authentication": {
+                    "type": "ManagedServiceIdentity"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "PlaybookPrincipalId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Logic/workflows', parameters('PlaybookName')), '2019-05-01', 'full').identity.principalId]"
+    }
+  }
+}

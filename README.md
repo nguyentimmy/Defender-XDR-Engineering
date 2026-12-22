@@ -27,7 +27,7 @@ Everything is built and tested in an Azure homelab (Windows and Linux endpoints 
 | 🔍 [MDXDR Threat Hunts](MDXDR%20Threat%20Hunts%20🔍/) | Daily, cloud and threat intelligence hunts |
 | 🩹 [MDXDR Vulnerability Management](MDXDR%20Vulnerability%20Management%20🩹/) | Defender TVM hunts (CISA KEV, exploitable, zero-day candidates, internet-facing) and a dark-themed Power BI report |
 | 📊 [Sentinel Workbooks](Sentinel%20Workbooks%20📊/) | The Security Operations workbook (6 tabs, deployable JSON, standalone KQL) and the Cloud Security workbook (AKS) |
-| 📚 [Sentinel Playbooks](Sentinel%20Playbooks%20📚/) | SOAR playbooks |
+| 📚 [Sentinel Playbooks](Sentinel%20Playbooks%20📚/) | Deployable SOAR playbooks: incident reports, enrichment, device isolation and honeytoken containment |
 | 🔁 [Sentinel As Code](Sentinel%20As%20Code%20🔁/) | Managing Sentinel content in GitHub: the [Detection as Code SOP](Sentinel%20As%20Code%20🔁/Detection%20as%20Code/) (reviewed PRs, automatic deployment through Sentinel Repositories) |
 
 ### 🚨 Detection Rules
@@ -92,7 +92,10 @@ Cloud workload and control-plane security, starting with **☸️ AKS Cluster Se
 
 | Playbook | What it does |
 | --- | --- |
-| **🍯 Honeytoken Isolation** | Contains any device, account or IP that touches a decoy: collects evidence, isolates the device, disables real users and blocks external IPs, with Teams approval for protected assets |
+| **📑 [Incident Report](Sentinel%20Playbooks%20📚/Incident%20Report.md)** | Comments a mini-report on the incident: summary, alerts, IOCs with reputation links, and entities |
+| **🏷️ [Incident Enrichment](Sentinel%20Playbooks%20📚/Incident%20Enrichment.md)** | A shorter comment with alerts, hosts, accounts and IPs |
+| **🖥️ [Isolate Device](Sentinel%20Playbooks%20📚/Isolate%20Device.md)** | Isolates the incident's hosts by hand or by tag, skipping protected assets |
+| **🍯 [Honeytoken Isolation](Sentinel%20Playbooks%20📚/Honeytoken%20Isolation.md)** | Contains any device, account or IP that touches a decoy: collects evidence, isolates the device, disables real users and blocks external IPs |
 | **➕ Coming** | Malicious sender blocking, session revocation, IOC block list management |
 
 ---

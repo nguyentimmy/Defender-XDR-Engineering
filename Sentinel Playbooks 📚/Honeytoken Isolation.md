@@ -4,6 +4,18 @@ A Microsoft Sentinel SOAR playbook that automatically contains any device, accou
 
 > ⚠️ **Note:** Automated containment is the first response, not the investigation. Every incident this playbook handles should still be investigated to find how the attacker got in and what else they touched.
 
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fnguyentimmy%2FDefender-XDR-Engineering%2Fmain%2FSentinel%2520Playbooks%2520%25F0%259F%2593%259A%2FDeploy%2FSOAR-Honeytoken-Isolate.json)
+
+**🚀 What the template includes:** the core containment flow. Two parts of the full design below need a connection or policy you set up yourself, so they aren't in it:
+
+| Part of the design | In the template? |
+|---|---|
+| Evidence, isolation, session revocation, user disable, 72-hour Defender IP block, incident comments | ✅ |
+| Teams approval for protected assets | ❌ Protected devices and accounts are flagged in the comment and **not** isolated or disabled |
+| Conditional Access IP block and Teams summary | ❌ Add them in the designer if you want them |
+
+The template reads devices and users from the incident's **entities**, not from custom details. To have it contain the source user, add `| extend SourceUser = tostring(SourceUsers[0])` to the end of both rules and map an **Account** entity (FullName) to `SourceUser`. Skip the two Conditional Access permissions if you use the template as is.
+
 ---
 
 ## 🔄 How It Works
@@ -51,7 +63,7 @@ Keeping decoys and exceptions in watchlists means you can add or change them wit
 | Type | Value | Description |
 |---|---|---|
 | Account | svc-backup-admin@yourdomain.com | Entra decoy, bait creds in fake .env on FS share |
-| Device | hou-fs03 | OpenCanary decoy file server |
+| Device | decoy-fs01 | OpenCanary decoy file server |
 
 **🛡️ `ProtectedAssets`** (SearchKey: `Value`)
 
@@ -328,7 +340,7 @@ Graph can't disable accounts that hold privileged directory roles without additi
 
 Test in the lab first. Add your own home or admin IP to `ProtectedAssets`, so the Conditional Access block can't lock you out.
 
-1. **🖥️ Honeypot:** from windows-vm, run `Test-NetConnection hou-fs03 -Port 445`. Within about 15 minutes, expect a Rule B incident, an investigation package, and windows-vm isolated.
+1. **🖥️ Honeypot:** from windows-vm, run `Test-NetConnection decoy-fs01 -Port 445`. Within about 15 minutes, expect a Rule B incident, an investigation package, and windows-vm isolated.
 2. **🔑 Honeytoken:** from windows-vm, try signing in as the decoy account with a wrong password. Expect a Rule A incident. The VM's public egress IP gets blocked unless it's in `ProtectedAssets`.
 3. **✋ Approval path:** add windows-vm to `ProtectedAssets` and repeat step 1. Expect a Teams card, and no isolation until you approve.
 4. **✅ Check:** the incident comments should list every action, and the Teams channel should get the summary.
