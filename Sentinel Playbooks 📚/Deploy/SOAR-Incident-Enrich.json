@@ -1,0 +1,248 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "title": "Incident Enrichment",
+    "description": "On a new incident, comments a summary of its alerts, hosts, accounts (with Entra profile links) and IPs (with AbuseIPDB and VirusTotal links), and tags it SOAR-Enriched. Read and comment only: it never changes devices or users."
+  },
+  "parameters": {
+    "workspace": {
+      "type": "String",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Not used by this playbook. Leave empty; it's here so Sentinel Repositories can pass it."
+      }
+    },
+    "PlaybookName": {
+      "type": "String",
+      "defaultValue": "SOAR-Incident-Enrich"
+    }
+  },
+  "variables": {
+    "SentinelConnectionName": "[concat('azuresentinel-', parameters('PlaybookName'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Web/connections",
+      "apiVersion": "2016-06-01",
+      "name": "[variables('SentinelConnectionName')]",
+      "location": "[resourceGroup().location]",
+      "kind": "V1",
+      "properties": {
+        "displayName": "[variables('SentinelConnectionName')]",
+        "customParameterValues": {},
+        "parameterValueType": "Alternative",
+        "api": {
+          "id": "[subscriptionResourceId('Microsoft.Web/locations/managedApis', resourceGroup().location, 'azuresentinel')]"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2019-05-01",
+      "name": "[parameters('PlaybookName')]",
+      "location": "[resourceGroup().location]",
+      "tags": {
+        "hidden-SentinelTemplateName": "SOAR-Incident-Enrich",
+        "Purpose": "Incident enrichment"
+      },
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/connections', variables('SentinelConnectionName'))]"
+      ],
+      "properties": {
+        "state": "Enabled",
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "$connections": {
+              "defaultValue": {},
+              "type": "Object"
+            }
+          },
+          "triggers": {
+            "Microsoft_Sentinel_incident": {
+              "type": "ApiConnectionWebhook",
+              "inputs": {
+                "body": {
+                  "callback_url": "@{listCallbackUrl()}"
+                },
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "path": "/incident-creation"
+              }
+            }
+          },
+          "actions": {
+            "Hosts": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'Host')"
+              },
+              "runAfter": {}
+            },
+            "Accounts": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'Account')"
+              },
+              "runAfter": {
+                "Hosts": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "IPs": {
+              "type": "Query",
+              "inputs": {
+                "from": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+                "where": "@equals(item()?['kind'], 'Ip')"
+              },
+              "runAfter": {
+                "Accounts": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Host_lines": {
+              "type": "Select",
+              "inputs": {
+                "from": "@body('Hosts')",
+                "select": "@{concat('🖥️ <b>', coalesce(item()?['properties']?['hostName'], item()?['properties']?['friendlyName'], '?'), '</b>', if(empty(item()?['properties']?['osFamily']), '', concat(' (', string(item()?['properties']?['osFamily']), ')')))}"
+              },
+              "runAfter": {
+                "IPs": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Account_lines": {
+              "type": "Select",
+              "inputs": {
+                "from": "@body('Accounts')",
+                "select": "@{concat('👤 <b>', if(empty(item()?['properties']?['upnSuffix']), coalesce(item()?['properties']?['accountName'], item()?['properties']?['friendlyName'], '?'), concat(item()?['properties']?['accountName'], '@', item()?['properties']?['upnSuffix'])), '</b>', if(empty(item()?['properties']?['aadUserId']), '', concat(' · <a href=\"https://portal.azure.com/#view/Microsoft_AAD_UsersAndTenants/UserProfileMenuBlade/~/overview/userId/', item()?['properties']?['aadUserId'], '\">Entra profile</a>')))}"
+              },
+              "runAfter": {
+                "Host_lines": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "IP_lines": {
+              "type": "Select",
+              "inputs": {
+                "from": "@body('IPs')",
+                "select": "@{concat('🌍 <b>', item()?['properties']?['address'], '</b> · <a href=\"https://www.abuseipdb.com/check/', item()?['properties']?['address'], '\">AbuseIPDB</a> · <a href=\"https://www.virustotal.com/gui/ip-address/', item()?['properties']?['address'], '\">VirusTotal</a>')}"
+              },
+              "runAfter": {
+                "Account_lines": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Alert_names": {
+              "type": "Select",
+              "inputs": {
+                "from": "@coalesce(triggerBody()?['object']?['properties']?['Alerts'], json('[]'))",
+                "select": "@{item()?['properties']?['alertDisplayName']}"
+              },
+              "runAfter": {
+                "IP_lines": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Comment_incident": {
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "method": "post",
+                "path": "/Incidents/Comment",
+                "body": {
+                  "incidentArmId": "@triggerBody()?['object']?['id']",
+                  "message": "<p><b>🏷️ SOAR-Incident-Enrich</b></p><p><b>🚨 Alerts (@{length(body('Alert_names'))} alerts, @{length(outputs('Distinct_alerts'))} distinct)</b><br>@{if(empty(outputs('Distinct_alerts')), 'None', join(take(outputs('Distinct_alerts'), 10), '<br>'))}@{if(greater(length(outputs('Distinct_alerts')), 10), concat('<br><i>…and ', string(sub(length(outputs('Distinct_alerts')), 10)), ' more</i>'), '')}</p><p><b>🖥️ Hosts (@{length(body('Host_lines'))})</b><br>@{if(empty(body('Host_lines')), 'None', join(body('Host_lines'), '<br>'))}</p><p><b>👤 Accounts (@{length(body('Account_lines'))})</b><br>@{if(empty(body('Account_lines')), 'None', join(body('Account_lines'), '<br>'))}</p><p><b>🌍 IPs (@{length(body('IP_lines'))})</b><br>@{if(empty(body('IP_lines')), 'None', join(body('IP_lines'), '<br>'))}</p><p>Severity: @{triggerBody()?['object']?['properties']?['severity']} · Created: @{triggerBody()?['object']?['properties']?['createdTimeUtc']}</p>"
+                }
+              },
+              "runAfter": {
+                "Distinct_alerts": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Tag_incident": {
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {
+                  "connection": {
+                    "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                  }
+                },
+                "method": "put",
+                "path": "/Incidents",
+                "body": {
+                  "incidentArmId": "@triggerBody()?['object']?['id']",
+                  "tagsToAdd": {
+                    "TagsToAdd": [
+                      {
+                        "Tag": "SOAR-Enriched"
+                      }
+                    ]
+                  }
+                }
+              },
+              "runAfter": {
+                "Comment_incident": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Distinct_alerts": {
+              "type": "Compose",
+              "inputs": "@union(body('Alert_names'), body('Alert_names'))",
+              "runAfter": {
+                "Alert_names": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "outputs": {}
+        },
+        "parameters": {
+          "$connections": {
+            "value": {
+              "azuresentinel": {
+                "connectionId": "[resourceId('Microsoft.Web/connections', variables('SentinelConnectionName'))]",
+                "connectionName": "[variables('SentinelConnectionName')]",
+                "id": "[subscriptionResourceId('Microsoft.Web/locations/managedApis', resourceGroup().location, 'azuresentinel')]",
+                "connectionProperties": {
+                  "authentication": {
+                    "type": "ManagedServiceIdentity"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "PlaybookPrincipalId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Logic/workflows', parameters('PlaybookName')), '2019-05-01', 'full').identity.principalId]"
+    }
+  }
+}
